@@ -9,12 +9,11 @@ return new class extends Migration {
     {
         Schema::create('devices', function (Blueprint $table) {
             $table->id();
-            $table->string('device_code')->default('ESP32_NODE_01');
-            $table->string('wifi_ssid')->default('SITANI_Coffee_Router');
-            $table->string('mqtt_broker')->default('mqtt.sitani.id');
+            $table->string('device_code')->default('SITANI-01');
             $table->integer('interval_sec')->default(30);
             $table->integer('soil_threshold')->default(45);
-            $table->string('status')->default('online');
+            $table->string('status')->default('offline');
+            $table->timestamp('last_seen')->nullable();
             $table->timestamps();
         });
     }
