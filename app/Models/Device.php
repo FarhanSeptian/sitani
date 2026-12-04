@@ -57,11 +57,13 @@ class Device extends Model
 
     public function isOnline(): bool
     {
-        if ($this->status !== 'online' || ! $this->last_seen) {
+        if (!$this->last_seen) {
             return false;
         }
 
-        $freshnessWindow = max(90, ((int) ($this->interval_sec ?? 30) * 2) + 15);
+        // ESP32 mengirim data setiap 20-30 detik.
+        // Jika dalam 50 detik tidak ada kabar, anggap ESP32 offline/mati.
+        $freshnessWindow = 50;
         $now = now();
 
         return $this->last_seen->greaterThanOrEqualTo($now->copy()->subSeconds($freshnessWindow))

@@ -5,12 +5,13 @@
 #include <RTClib.h>
 #include <ModbusMaster.h>
 
-// Set these locally before uploading; do not commit real Wi-Fi credentials.
-const char* kWifiSsid = "YOUR_WIFI_SSID";
-const char* kWifiPassword = "YOUR_WIFI_PASSWORD";
-const char* kApiBaseUrl = "http://192.168.18.11:8000";
-const char* kDeviceCode = "SITANI-01";
-const char* kFirmwareVersion = "1.0.0";
+// Konfigurasi WiFi & Server — sesuaikan jika berpindah jaringan.
+const char* kWifiSsid     = "Dito";
+const char* kWifiPassword = "123456789";
+// Gunakan alamat VPS SITANI.ID agar ESP32 bisa diakses dari mana saja.
+const char* kApiBaseUrl   = "http://217.216.146.43";
+const char* kDeviceCode   = "SITANI-01";
+const char* kFirmwareVersion = "1.3.0";
 
 constexpr uint8_t kRs485DirectionPin = 4;
 constexpr int8_t kModbusRxPin = 16;

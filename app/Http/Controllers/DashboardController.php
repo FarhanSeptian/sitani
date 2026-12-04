@@ -6,12 +6,22 @@ use App\Models\Device;
 use App\Models\Schedule;
 use App\Models\SensorReading;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(): View|RedirectResponse
     {
-        $device = Device::query()->where('device_code', 'SITANI-01')->first();
+        $role = auth()->user()?->role;
+        if ($role === 'admin') {
+            return redirect()->route('admin.dashboard');
+        }
+        if ($role === 'mitra') {
+            return redirect()->route('mitra.dashboard');
+        }
+
+        $device = Device::query()->orderByDesc('last_seen')->first() 
+            ?? Device::query()->where('device_code', 'SITANI-01')->first();
         $latestReading = $device
             ? SensorReading::query()->where('device_id', $device->id)->latest()->first()
             : null;
@@ -21,5 +31,17 @@ class DashboardController extends Controller
         $deviceCode = $device?->device_code ?? 'SITANI-01';
 
         return view('user.dashboard', compact('device', 'deviceCode', 'latestReading', 'schedules'));
+    }
+
+    public function mitraIndex(): View|RedirectResponse
+    {
+        $device = Device::query()->orderByDesc('last_seen')->first() 
+            ?? Device::query()->where('device_code', 'SITANI-01')->first();
+        $latestReading = $device
+            ? SensorReading::query()->where('device_id', $device->id)->latest()->first()
+            : null;
+        $deviceCode = $device?->device_code ?? 'SITANI-01';
+
+        return view('mitra.dashboard', compact('device', 'deviceCode', 'latestReading'));
     }
 }

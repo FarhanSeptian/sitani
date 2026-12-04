@@ -18,6 +18,7 @@ class SensorReading extends Model
         'nitrogen',
         'phosphorus',
         'potassium',
+        'created_at',
     ];
 
     protected $casts = [

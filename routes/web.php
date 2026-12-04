@@ -23,9 +23,10 @@ Route::post('/logout', function () {
     return redirect('/');
 })->name('logout');
 
-// 4. Route Khusus Petani (Wajib Login)
+// 4. Route Khusus Petani & Mitra (Wajib Login)
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('petani.dashboard');
+    Route::get('/mitra/dashboard', [DashboardController::class, 'mitraIndex'])->name('mitra.dashboard');
     Route::get('/dashboard/export-csv', [SensorController::class, 'exportCsv'])->name('petani.exportCsv');
     Route::post('/dashboard/schedules', [AdminController::class, 'storeSchedule'])->name('petani.schedules.store');
     Route::post('/dashboard/schedules/{id}/toggle', [AdminController::class, 'toggleSchedule'])->name('petani.schedules.toggle');

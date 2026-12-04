@@ -4,917 +4,1019 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>SITANI.ID - Dashboard Petani</title>
+    <title>SITANI.ID - Panel Petani Kopi</title>
     <link rel="icon" type="image/png" href="{{ asset('images/sitani.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body { font-family: 'Inter', sans-serif; }
-
-        @media (max-width: 639px) {
-            #valveLogsTableBody {
-                display: block;
-                width: 100%;
-            }
-
-            #valveLogsTableBody tr {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                box-sizing: border-box;
-                width: 100%;
-                gap: 0.75rem;
-                padding: 1rem;
-            }
-
-            #valveLogsTableBody td {
-                display: flex;
-                min-width: 0;
-                flex-direction: column;
-                gap: 0.25rem;
-                overflow-wrap: anywhere;
-                border-radius: 0.75rem;
-                background: #f8fafc;
-                padding: 0.625rem !important;
-            }
-
-            #valveLogsTableBody td::before {
-                color: #64748b;
-                content: attr(data-label);
-                font-size: 0.65rem;
-                font-weight: 700;
-                text-transform: uppercase;
-            }
-
-            #valveLogsTableBody td[colspan] {
-                display: block;
-                grid-column: 1 / -1;
-                background: transparent;
-                text-align: center;
-            }
-
-            #valveLogsTableBody td[colspan]::before {
-                content: none;
-            }
-
-            #valveLogsTableBody td:last-child {
-                grid-column: 1 / -1;
-            }
+        *, ::before, ::after {
+            box-sizing: border-box;
+        }
+        input, select, textarea {
+            box-sizing: border-box !important;
+            max-width: 100% !important;
+        }
+        input[type="time"] {
+            -webkit-appearance: none !important;
+            -moz-appearance: none !important;
+            appearance: none !important;
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+            background-color: #ffffff !important;
+            min-height: 48px;
+        }
+        input[type="time"]::-webkit-date-and-time-value {
+            text-align: left !important;
+            min-height: 1.5em;
         }
     </style>
 </head>
-<body class="bg-stone-50 text-slate-800 antialiased">
+<body class="bg-stone-100 text-slate-800 antialiased">
     <div class="min-h-screen md:flex">
+        <!-- Backdrop Mobile -->
         <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 z-30 hidden bg-slate-950/40 md:hidden"></div>
-        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col justify-between bg-emerald-950 text-emerald-50 shadow-xl transition-transform duration-300 md:translate-x-0">
+
+        <!-- SIDEBAR SEDERHANA -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col justify-between bg-emerald-950 text-emerald-50 shadow-2xl transition-transform duration-300 md:translate-x-0">
             <div>
-                <div class="flex items-center gap-3 border-b border-emerald-900 px-6 py-5">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500 text-xl text-white">
+                <!-- Header Sidebar -->
+                <div class="flex items-center gap-3 border-b border-emerald-900/80 px-6 py-5">
+                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500 text-2xl text-white shadow-md">
                         <i class="fa-solid fa-seedling"></i>
                     </div>
                     <div>
-                        <h1 class="text-lg font-extrabold tracking-wide">SITANI.ID</h1>
-                        <p class="text-sm text-emerald-300">Dashboard Petani</p>
+                        <h1 class="text-xl font-black tracking-wide text-white">SITANI.ID</h1>
+                        <p class="text-xs text-emerald-300 font-semibold">Panel Petani Kopi</p>
                     </div>
-                    <button onclick="toggleSidebar()" class="ml-auto text-emerald-200 md:hidden" aria-label="Tutup menu">
+                    <button onclick="toggleSidebar()" class="ml-auto text-emerald-200 hover:text-white md:hidden" aria-label="Tutup menu">
                         <i class="fa-solid fa-xmark text-xl"></i>
                     </button>
                 </div>
 
-                <nav class="space-y-2 p-4" aria-label="Menu dashboard">
-                    <button id="nav-dashboard" onclick="switchTab('dashboard')" class="sidebar-btn flex w-full items-center gap-3 rounded-xl bg-emerald-700 px-4 py-3 text-left font-semibold text-white">
-                        <i class="fa-solid fa-house w-5 text-center"></i>
-                        <span>Ringkasan kebun</span>
+                <!-- Info Kebun Ringkas -->
+                <div class="mx-4 mt-5 rounded-2xl bg-emerald-900/50 p-4 border border-emerald-800/60 text-xs">
+                    <p class="text-emerald-300 font-medium">Lokasi Lahan:</p>
+                    <p class="text-sm font-extrabold text-white mt-0.5">Kebun Kopi Air Naningan</p>
+                    <div class="mt-2.5 flex items-center gap-2 text-emerald-200">
+                        <span class="inline-block h-2 w-2 rounded-full {{ $device?->isOnline() ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400' }}"></span>
+                        <span>Alat: <strong>{{ $deviceCode }}</strong> ({{ $device?->isOnline() ? 'Aktif' : 'Mati' }})</span>
+                    </div>
+                </div>
+
+                <!-- Navigasi Menu Ramah Petani -->
+                <nav class="space-y-2 p-4 mt-2">
+                    <button id="nav-dashboard" onclick="switchTab('dashboard')" class="sidebar-btn flex w-full items-center gap-3 rounded-2xl bg-emerald-700 px-4 py-3.5 text-left font-bold text-white shadow-sm transition">
+                        <i class="fa-solid fa-house w-6 text-center text-lg"></i>
+                        <span class="text-sm">Kondisi Kebun & Pompa</span>
                     </button>
-                    <button id="nav-jadwal" onclick="switchTab('jadwal')" class="sidebar-btn flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left font-medium text-emerald-100 hover:bg-emerald-900">
-                        <i class="fa-regular fa-clock w-5 text-center"></i>
-                        <span>Jadwal penyiraman</span>
+                    <button id="nav-jadwal" onclick="switchTab('jadwal')" class="sidebar-btn flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left font-semibold text-emerald-100 hover:bg-emerald-900 transition">
+                        <i class="fa-regular fa-clock w-6 text-center text-lg"></i>
+                        <span class="text-sm">Jadwal Siram Otomatis</span>
                     </button>
-                    <button id="nav-cuaca" onclick="switchTab('cuaca')" class="sidebar-btn flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left font-medium text-emerald-100 hover:bg-emerald-900">
-                        <i class="fa-solid fa-cloud-sun w-5 text-center"></i>
-                        <span>Cuaca</span>
+                    <button id="nav-cuaca" onclick="switchTab('cuaca')" class="sidebar-btn flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left font-semibold text-emerald-100 hover:bg-emerald-900 transition">
+                        <i class="fa-solid fa-cloud-sun w-6 text-center text-lg"></i>
+                        <span class="text-sm">Perkiraan Cuaca</span>
                     </button>
                 </nav>
             </div>
 
-            <div class="border-t border-emerald-900 p-4">
-                <div class="mb-3 rounded-xl bg-emerald-900/70 p-3 text-sm text-emerald-100">
-                    <p class="font-semibold">Perangkat kebun</p>
-                    <p class="mt-1 text-emerald-300">{{ $deviceCode }}</p>
+            <!-- Bagian Bawah: Profil & Tombol Keluar -->
+            <div class="border-t border-emerald-900/80 p-4">
+                <div class="flex items-center gap-3 rounded-2xl bg-emerald-900/40 p-3 mb-2">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 font-black text-sm">
+                        {{ strtoupper(substr(auth()->user()->name ?? 'P', 0, 1)) }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-xs font-bold text-white">{{ auth()->user()->name ?? 'Pak Petani' }}</p>
+                        <p class="text-[10px] text-emerald-300 font-medium">Pengelola Lahan</p>
+                    </div>
                 </div>
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
-                    <button type="submit" class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left font-medium text-emerald-100 hover:bg-rose-900/60 hover:text-white">
-                        <i class="fa-solid fa-right-from-bracket w-5 text-center"></i>
-                        <span>Keluar</span>
+                    <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-rose-300 hover:bg-rose-950/40 hover:text-rose-100 transition">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Keluar Akun</span>
                     </button>
                 </form>
             </div>
         </aside>
 
-        <main class="min-h-screen min-w-0 flex-1 md:ml-72">
-            <header class="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-stone-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur md:px-8">
-                <div class="flex min-w-0 items-center gap-3">
-                    <button onclick="toggleSidebar()" class="rounded-lg p-2 text-slate-700 hover:bg-stone-100 md:hidden" aria-label="Buka menu">
+        <!-- KONTEN UTAMA -->
+        <main class="min-w-0 flex-1 md:ml-72 pb-24 md:pb-10">
+            <!-- Header Atas Bersih -->
+            <header class="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-3.5 shadow-sm backdrop-blur md:px-8">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="rounded-xl border border-stone-200 p-2 text-slate-700 hover:bg-stone-50 md:hidden" aria-label="Buka menu">
                         <i class="fa-solid fa-bars text-lg"></i>
                     </button>
-                    <div class="min-w-0">
-                        <h2 class="truncate text-base font-extrabold md:text-lg">Kebun Kopi Air Naningan</h2>
-                        <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
-                            <span id="badge-esp-status" class="font-semibold">Memeriksa perangkat...</span>
-                            <span aria-hidden="true">·</span>
-                            <span>Data: <strong id="text-last-seen" class="font-semibold text-slate-700">Memuat...</strong></span>
+                    <div>
+                        <h2 class="text-base font-black text-slate-900 md:text-lg">Kebun Kopi Air Naningan</h2>
+                        <div class="flex items-center gap-2 text-xs text-slate-500">
+                            <span id="badge-esp-status" class="inline-flex items-center gap-1.5 font-bold {{ $device?->isOnline() ? 'text-emerald-700' : 'text-rose-700' }}">
+                                <span class="h-2.5 w-2.5 rounded-full {{ $device?->isOnline() ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500' }}"></span>
+                                <span id="badge-esp-text">{{ $device?->isOnline() ? 'Sensor Terhubung' : 'Sensor Terputus (Offline)' }}</span>
+                            </span>
                         </div>
                     </div>
                 </div>
-                <div class="flex shrink-0 items-center gap-2">
-                    <span class="hidden rounded-xl bg-stone-100 px-3 py-2 text-sm font-semibold text-slate-600 sm:inline-flex">
-                        <i class="fa-regular fa-clock mr-2 text-emerald-700"></i><span id="realtimeClock">00:00 WIB</span>
-                    </span>
-                    <a href="{{ route('petani.exportCsv', ['device_code' => $deviceCode]) }}" class="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-800" title="Unduh data sensor">
-                        <i class="fa-solid fa-download"></i>
-                        <span class="hidden sm:inline">Unduh data</span>
-                    </a>
-                    <div class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 font-bold text-emerald-800">
-                        {{ strtoupper(substr(auth()->user()->name ?? 'P', 0, 1)) }}
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Jam WIB Sederhana -->
+                    <div class="rounded-xl bg-stone-100 px-3 py-1.5 text-xs font-bold text-slate-700">
+                        <i class="fa-regular fa-clock text-emerald-700 mr-1.5"></i>
+                        <span id="realtimeClock">{{ now()->timezone('Asia/Jakarta')->format('H:i:s') }} WIB</span>
                     </div>
+
+                    <!-- Tombol Unduh Data Sederhana -->
+                    <a href="{{ route('petani.exportCsv', ['device_code' => $deviceCode]) }}" class="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-stone-100 border border-stone-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-stone-200 transition">
+                        <i class="fa-solid fa-file-arrow-down text-emerald-700"></i>
+                        <span>Simpan Catatan</span>
+                    </a>
                 </div>
             </header>
 
-            <div class="mx-auto max-w-7xl space-y-6 p-4 pb-24 md:p-8">
+            <div class="mx-auto max-w-5xl space-y-6 p-4 md:p-6 lg:p-8">
+
                 @if (session('success'))
-                    <div class="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900" role="status">
-                        <i class="fa-solid fa-circle-check mt-0.5 text-emerald-700"></i>
-                        <p class="font-medium">{{ session('success') }}</p>
-                    </div>
-                @endif
-                @if ($errors->any())
-                    <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-800" role="alert">
-                        <p class="font-bold">Jadwal belum tersimpan.</p>
-                        <ul class="mt-2 list-inside list-disc text-sm">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
+                    <div class="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 text-sm font-bold shadow-sm">
+                        <i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i>
+                        <span>{{ session('success') }}</span>
                     </div>
                 @endif
 
-                <section id="tab-dashboard" class="tab-content space-y-6">
-                    <div class="flex flex-col gap-3 rounded-3xl bg-gradient-to-r from-emerald-800 to-emerald-700 p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between md:p-7">
-                        <div>
-                            <p class="text-sm font-semibold text-emerald-100">Selamat datang, {{ auth()->user()->name ?? 'Petani' }}</p>
-                            <h3 class="mt-1 text-2xl font-extrabold md:text-3xl">Pantau kebun dengan mudah</h3>
-                            <p id="actionStatusInfo" class="mt-2 max-w-2xl text-sm text-emerald-100">Kondisi tanah dan status penyiraman akan diperbarui otomatis.</p>
-                        </div>
-                        <div class="flex shrink-0 items-center gap-3 rounded-2xl bg-white/10 px-4 py-3">
-                            <span id="bannerPumpDot" class="h-3 w-3 rounded-full bg-rose-300"></span>
+                <!-- ========================================================= -->
+                <!-- TAB 1: KONDISI KEBUN & POMPA (HALAMAN UTAMA PETANI)       -->
+                <!-- ========================================================= -->
+                <section id="tab-dashboard" class="tab-content space-y-5">
+
+                    <!-- 1. KARTU STATUS KONDISI TANAH UTAMA (TRAFFIC LIGHT BESAR) -->
+                    <div id="heroStatusCard" class="rounded-3xl bg-emerald-600 p-6 text-white shadow-md transition-all">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>
-                                <p class="text-xs text-emerald-100">Status pompa</p>
-                                <p id="bannerPumpStatus" class="font-extrabold">Mati</p>
+                                <span class="rounded-full bg-white/20 px-3 py-1 text-xs font-black uppercase tracking-wider text-emerald-100">
+                                    Status Lahan Saat Ini
+                                </span>
+                                <h3 id="soilSummaryTitle" class="mt-2 text-2xl sm:text-3xl font-black">
+                                    Tanah Cukup Lembap
+                                </h3>
+                                <p id="soilSummaryDesc" class="mt-1 text-sm text-emerald-100 leading-relaxed max-w-xl">
+                                    Kadar air tanah optimal untuk pohon kopi Robusta. Tanaman tidak kekurangan air.
+                                </p>
+                            </div>
+
+                            <!-- Angka Kelembapan Besar -->
+                            <div class="flex shrink-0 items-baseline gap-1 rounded-2xl bg-white/10 px-5 py-3 border border-white/15">
+                                <span class="text-4xl sm:text-5xl font-black" id="hero-moisture-val">{{ $latestReading ? number_format($latestReading->moisture ?? 0, 1) : '25.0' }}</span>
+                                <span class="text-lg font-bold text-emerald-200">% Air</span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-                        <article class="min-h-36 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition duration-200 active:scale-[0.98] md:p-5">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="text-[15px] font-semibold text-slate-600">Kelembapan tanah</p>
-                                <i class="fa-solid fa-droplet text-lg text-emerald-600"></i>
-                            </div>
-                            <p class="mt-3 text-3xl font-extrabold text-slate-900"><span id="val-moisture">{{ $latestReading ? number_format($latestReading->moisture ?? 0, 1) : '0.0' }}</span><span class="ml-1 text-base font-semibold text-slate-500">%</span></p>
-                            <div class="mt-3 h-2 overflow-hidden rounded-full bg-stone-100">
-                                <div id="bar-moisture" class="h-full rounded-full bg-emerald-500 transition-all" style="width: {{ $latestReading ? min(100, max(0, $latestReading->moisture ?? 0)) : 0 }}%"></div>
-                            </div>
-                            <p id="badge-moisture" class="mt-2 text-xs font-semibold text-slate-500">Menunggu data sensor</p>
-                        </article>
-                        <article class="min-h-36 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition duration-200 active:scale-[0.98] md:p-5">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="text-[15px] font-semibold text-slate-600">Suhu tanah</p>
-                                <i class="fa-solid fa-temperature-half text-lg text-orange-500"></i>
-                            </div>
-                            <p class="mt-3 text-3xl font-extrabold text-slate-900"><span id="val-temperature">{{ $latestReading ? number_format($latestReading->temperature ?? 0, 1) : '0.0' }}</span><span class="ml-1 text-base font-semibold text-slate-500">°C</span></p>
-                            <p id="badge-temperature" class="mt-3 text-xs font-semibold text-slate-500">Menunggu data sensor</p>
-                        </article>
-                        <article class="min-h-36 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition duration-200 active:scale-[0.98] md:p-5">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="text-[15px] font-semibold text-slate-600">pH tanah</p>
-                                <i class="fa-solid fa-flask text-lg text-violet-600"></i>
-                            </div>
-                            <p class="mt-3 text-3xl font-extrabold text-slate-900"><span id="val-ph">{{ $latestReading ? number_format($latestReading->ph ?? 0, 1) : '0.0' }}</span><span class="ml-1 text-base font-semibold text-slate-500">pH</span></p>
-                            <p id="badge-ph" class="mt-3 text-xs font-semibold text-slate-500">Menunggu data sensor</p>
-                        </article>
-                        <article class="min-h-36 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition duration-200 active:scale-[0.98] md:p-5">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="text-[15px] font-semibold text-slate-600">Daya hantar (EC)</p>
-                                <i class="fa-solid fa-bolt text-lg text-blue-600"></i>
-                            </div>
-                            <p class="mt-3 text-3xl font-extrabold text-slate-900"><span id="val-ec">{{ $latestReading ? round($latestReading->ec ?? 0) : '0' }}</span></p>
-                            <p class="mt-1 text-xs text-slate-500">µS/cm</p>
-                            <p id="badge-ec" class="mt-2 text-xs font-semibold text-slate-500">Menunggu data sensor</p>
-                        </article>
-                        <article class="min-h-36 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition duration-200 active:scale-[0.98] md:p-5">
-                            <p class="text-[15px] font-semibold text-slate-600">Nitrogen (N)</p>
-                            <p class="mt-3 text-3xl font-extrabold text-slate-900"><span id="val-nitrogen">{{ $latestReading ? round($latestReading->nitrogen ?? 0) : '0' }}</span></p>
-                            <p class="mt-1 text-xs text-slate-500">mg/kg</p>
-                            <p id="badge-nitrogen" class="mt-2 text-xs font-semibold text-slate-500">Menunggu data sensor</p>
-                        </article>
-                        <article class="min-h-36 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition duration-200 active:scale-[0.98] md:p-5">
-                            <p class="text-[15px] font-semibold text-slate-600">Fosfor (P)</p>
-                            <p class="mt-3 text-3xl font-extrabold text-slate-900"><span id="val-phosphorus">{{ $latestReading ? round($latestReading->phosphorus ?? 0) : '0' }}</span></p>
-                            <p class="mt-1 text-xs text-slate-500">mg/kg</p>
-                            <p id="badge-phosphorus" class="mt-2 text-xs font-semibold text-slate-500">Menunggu data sensor</p>
-                        </article>
-                        <article class="min-h-36 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition duration-200 active:scale-[0.98] md:p-5">
-                            <p class="text-[15px] font-semibold text-slate-600">Kalium (K)</p>
-                            <p class="mt-3 text-3xl font-extrabold text-slate-900"><span id="val-potassium">{{ $latestReading ? round($latestReading->potassium ?? 0) : '0' }}</span></p>
-                            <p class="mt-1 text-xs text-slate-500">mg/kg</p>
-                            <p id="badge-potassium" class="mt-2 text-xs font-semibold text-slate-500">Menunggu data sensor</p>
-                        </article>
-                        <article class="flex min-h-36 flex-col justify-between rounded-2xl bg-emerald-50 p-4 transition duration-200 active:scale-[0.98] md:p-5">
-                            <div>
-                                <p class="text-sm font-bold text-emerald-800">Kondisi kelembapan</p>
-                                <p id="soilInsightTitle" class="mt-2 text-xl font-extrabold text-emerald-950">Menunggu data</p>
-                            </div>
-                            <p id="soilInsightRecommendation" class="mt-3 text-sm text-emerald-800">Data sensor akan muncul di sini.</p>
-                        </article>
-                    </div>
+                    @php
+                        $isPumpActiveInitial = (int) ($device->pump_status ?? 0) === 1;
+                        $initRemainingSec = ($isPumpActiveInitial && $device->pump_turn_off_at) 
+                            ? max(0, (int) now()->diffInSeconds($device->pump_turn_off_at, false)) 
+                            : 0;
+                        $initRemMin = ceil($initRemainingSec / 60);
+                    @endphp
 
-                    <div class="grid gap-4 lg:grid-cols-3">
-                        <section class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-5 lg:col-span-2">
-                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                    <h3 class="text-lg font-extrabold">Perubahan kondisi tanah</h3>
-                                    <p class="mt-1 text-sm text-slate-500">Pilih data dan rentang waktu yang ingin dilihat.</p>
+                    <!-- 2. KENDALI POMPA AIR (BESAR, JELAS, MUDAH DITEKAN) -->
+                    <div class="rounded-3xl border border-stone-200 bg-white p-5 sm:p-6 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-stone-100 pb-4">
+                            <div class="flex items-center gap-3">
+                                <div id="pumpIconBox" class="flex h-12 w-12 items-center justify-center rounded-2xl {{ $isPumpActiveInitial ? 'bg-emerald-500 text-white animate-bounce' : 'bg-stone-100 text-slate-600' }} text-xl transition">
+                                    <i class="fa-solid fa-faucet-drip"></i>
                                 </div>
-                                <div class="flex flex-wrap gap-2">
-                                    <select id="chartMetricSelector" onchange="changeChartMetric(this.value)" class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold">
-                                        <option value="moisture">Kelembapan</option>
-                                        <option value="temperature">Suhu</option>
-                                        <option value="ec">EC</option>
-                                        <option value="ph">pH</option>
-                                        <option value="npk">NPK</option>
-                                    </select>
-                                    <div class="flex rounded-xl bg-stone-100 p-1">
-                                        <button id="btnFilter1d" onclick="setChartRange('1d')" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">1 hari</button>
-                                        <button id="btnFilter7d" onclick="setChartRange('7d')" class="rounded-lg px-3 py-2 text-xs font-bold text-slate-600">7 hari</button>
-                                        <button id="btnFilter30d" onclick="setChartRange('30d')" class="rounded-lg px-3 py-2 text-xs font-bold text-slate-600">1 bulan</button>
+                                <div>
+                                    <h4 class="text-base sm:text-lg font-extrabold text-slate-900">Kendali Pompa Siram</h4>
+                                    <p id="pumpStatusSubtitle" class="text-xs text-slate-500">{{ $isPumpActiveInitial ? 'Pompa air sedang menyala dan mengalirkan air ke tanaman.' : 'Pompa saat ini dalam kondisi mati.' }}</p>
+                                </div>
+                            </div>
+                            <span id="pumpStatusBadge" class="rounded-full {{ $isPumpActiveInitial ? 'bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800 animate-pulse' : 'bg-stone-100 px-3 py-1.5 text-xs font-black text-slate-600' }}">
+                                {{ $isPumpActiveInitial ? 'SEDANG MENYIRAM' : 'MATI' }}
+                            </span>
+                        </div>
+
+                        <!-- Tombol Siram Instan -->
+                        <div class="mt-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <p class="text-xs font-bold text-slate-600 uppercase tracking-wider">Pilih Waktu Siram Cepat:</p>
+                                <span id="presetNotice" class="text-[11px] font-medium text-emerald-700">Durasi: 15 Menit terpilih</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2.5">
+                                <button type="button" id="btnPreset15" onclick="selectPresetDuration(15)" class="preset-btn flex flex-col items-center justify-center rounded-2xl p-3 transition active:scale-95 border-2 border-emerald-600 bg-emerald-700 text-white shadow-sm font-black">
+                                    <span class="text-lg font-black">15</span>
+                                    <span class="preset-label-sub text-[11px] font-bold text-emerald-100">Menit</span>
+                                </button>
+                                <button type="button" id="btnPreset30" onclick="selectPresetDuration(30)" class="preset-btn flex flex-col items-center justify-center rounded-2xl p-3 transition active:scale-95 border border-emerald-200/80 bg-emerald-50 text-emerald-900 hover:bg-emerald-100">
+                                    <span class="text-lg font-black">30</span>
+                                    <span class="preset-label-sub text-[11px] font-bold text-emerald-700">Menit</span>
+                                </button>
+                                <button type="button" id="btnPreset60" onclick="selectPresetDuration(60)" class="preset-btn flex flex-col items-center justify-center rounded-2xl p-3 transition active:scale-95 border border-emerald-200/80 bg-emerald-50 text-emerald-900 hover:bg-emerald-100">
+                                    <span class="text-lg font-black">60</span>
+                                    <span class="preset-label-sub text-[11px] font-bold text-emerald-700">Menit</span>
+                                </button>
+                            </div>
+
+                            <!-- Live Countdown Box saat Pompa Nyala -->
+                            <div id="pumpCountdownBox" class="{{ $isPumpActiveInitial ? '' : 'hidden' }} rounded-2xl bg-amber-50 border border-amber-200/80 p-3.5 flex items-center justify-between text-amber-900">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-white font-black text-sm animate-pulse">
+                                        <i class="fa-solid fa-hourglass-half"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Sisa Waktu Siram:</p>
+                                        <p class="text-xs font-medium text-amber-800">Mati otomatis saat waktu habis</p>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="relative mt-5 h-64 w-full md:h-72">
-                                <canvas id="moistureChart" aria-label="Grafik data sensor tanah"></canvas>
-                                <div id="chartEmptyState" class="pointer-events-none absolute inset-0 hidden items-center justify-center" role="status">
-                                    <div class="rounded-2xl bg-stone-50/95 px-5 py-4 text-center">
-                                        <i class="fa-solid fa-chart-line text-2xl text-emerald-700"></i>
-                                        <p class="mt-2 text-sm font-bold text-slate-700">Belum ada riwayat sensor</p>
-                                        <p class="mt-1 text-xs text-slate-500">Grafik akan terisi setelah perangkat mengirim data.</p>
-                                    </div>
+                                <div class="text-right">
+                                    <span id="pumpCountdownTimer" class="font-mono text-xl sm:text-2xl font-black text-amber-700 tracking-wider">
+                                        {{ sprintf('%02d:%02d', floor($initRemainingSec / 60), $initRemainingSec % 60) }}
+                                    </span>
                                 </div>
                             </div>
-                        </section>
 
-                        <section id="pumpControlCard" class="rounded-2xl border-2 border-rose-200 bg-white p-5 shadow-sm">
-                            <div class="flex items-center justify-between gap-3">
-                                <div>
-                                    <p class="text-sm font-semibold text-slate-500">Penyiraman manual</p>
-                                    <h3 class="mt-1 text-xl font-extrabold">Pompa air</h3>
-                                </div>
-                                <span id="pumpStatusBadge" class="rounded-full bg-rose-100 px-3 py-2 text-sm font-bold text-rose-800">Mati</span>
-                            </div>
-                            <p id="pumpStatusSubtitle" class="mt-3 text-sm leading-6 text-slate-600">Pompa sedang mati.</p>
-                            <p class="mt-5 text-sm font-bold text-slate-700">Siram cepat</p>
-                            <div class="mt-2 grid grid-cols-3 gap-2">
-                                <button onclick="triggerPump(1, 15)" class="rounded-xl bg-emerald-50 px-2 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100">15 menit</button>
-                                <button onclick="triggerPump(1, 30)" class="rounded-xl bg-emerald-50 px-2 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100">30 menit</button>
-                                <button onclick="triggerPump(1, 60)" class="rounded-xl bg-emerald-50 px-2 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-100">60 menit</button>
-                            </div>
-                            <button id="mainPumpButton" onclick="toggleMainPump()" class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3.5 font-extrabold text-white hover:bg-emerald-800">
-                                <i id="mainPumpIcon" class="fa-solid fa-play"></i>
-                                <span id="mainPumpButtonText">Nyalakan pompa</span>
+                            <!-- Tombol Utama Stop / Start -->
+                            <button id="mainPumpButton" onclick="toggleMainPump()" class="w-full flex items-center justify-center gap-2.5 rounded-2xl {{ $isPumpActiveInitial ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/25' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20' }} py-4 text-white font-black text-base shadow-lg transition active:scale-[0.98]">
+                                <i id="mainPumpIcon" class="fa-solid {{ $isPumpActiveInitial ? 'fa-stop' : 'fa-play' }}"></i>
+                                <span id="mainPumpButtonText">{{ $isPumpActiveInitial ? 'HENTIKAN PENYIRAMAN (' . sprintf('%02d:%02d', floor($initRemainingSec / 60), $initRemainingSec % 60) . ')' : 'Nyalakan Pompa (15 Menit)' }}</span>
                             </button>
-                            <div class="mt-4 rounded-xl bg-stone-50 p-3">
-                                <label for="customDuration" class="text-sm font-semibold text-slate-700">Durasi lain (menit)</label>
-                                <div class="mt-2 flex gap-2">
-                                    <input id="customDuration" type="number" min="1" max="180" inputmode="numeric" placeholder="Contoh: 45" class="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm">
-                                    <button onclick="startCustomDuration()" class="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-900">Mulai</button>
-                                </div>
-                            </div>
-                        </section>
+                        </div>
                     </div>
 
-                    <section class="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-                        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-4 md:px-5">
-                            <div>
-                                <h3 class="text-lg font-extrabold">Riwayat penyiraman</h3>
-                                <p class="mt-1 text-sm text-slate-500">Catatan penyiraman otomatis dan manual.</p>
+                    <!-- 3. KARTU INDIKATOR KONDISI TANAH (BAHASA INDONESIA MUDAH) -->
+                    <div>
+                        <h4 class="text-sm font-extrabold text-slate-900 mb-3 px-1">Pemeriksaan Sensor Tanah (Soil 7-in-1):</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <!-- Kelembapan -->
+                            <div class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+                                <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+                                    <span>Air di Tanah</span>
+                                    <i class="fa-solid fa-droplet text-blue-500"></i>
+                                </div>
+                                <p class="mt-2 text-2xl font-black text-slate-900">
+                                    <span id="val-moisture">{{ $latestReading ? number_format($latestReading->moisture ?? 0, 1) : '25.0' }}</span>%
+                                </p>
+                                <p id="badge-moisture" class="mt-2 text-[11px] font-bold text-emerald-600">Cukup Air</p>
                             </div>
-                            <span id="valveLogsLastUpdated" class="text-xs text-slate-500">Memuat riwayat...</span>
+
+                            <!-- Suhu -->
+                            <div class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+                                <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+                                    <span>Suhu Tanah</span>
+                                    <i class="fa-solid fa-temperature-half text-orange-500"></i>
+                                </div>
+                                <p class="mt-2 text-2xl font-black text-slate-900">
+                                    <span id="val-temperature">{{ $latestReading ? number_format($latestReading->temperature ?? 0, 1) : '24.9' }}</span>°C
+                                </p>
+                                <p class="mt-2 text-[11px] font-bold text-emerald-600">Sejuk & Aman</p>
+                            </div>
+
+                            <!-- Kesuburan Pupuk (EC) -->
+                            <div class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+                                <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+                                    <span>Kadar Pupuk</span>
+                                    <i class="fa-solid fa-bolt text-amber-500"></i>
+                                </div>
+                                <p class="mt-2 text-2xl font-black text-slate-900">
+                                    <span id="val-ec">{{ $latestReading ? round($latestReading->ec ?? 0) : '136' }}</span>
+                                    <span class="text-xs font-medium text-slate-400">µS</span>
+                                </p>
+                                <p class="mt-2 text-[11px] font-bold text-emerald-600">Hara Tersedia</p>
+                            </div>
+
+                            <!-- Keasaman Tanah (pH) -->
+                            <div class="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+                                <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+                                    <span>Keasaman (pH)</span>
+                                    <i class="fa-solid fa-flask text-purple-500"></i>
+                                </div>
+                                <p class="mt-2 text-2xl font-black text-slate-900">
+                                    <span id="val-ph">{{ $latestReading ? number_format($latestReading->ph ?? 0, 1) : '5.2' }}</span>
+                                </p>
+                                <p class="mt-2 text-[11px] font-bold text-slate-600">pH Kopi Normal</p>
+                            </div>
                         </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-sm">
-                                <thead class="hidden bg-stone-50 text-xs font-bold uppercase text-slate-500 sm:table-header-group">
-                                    <tr>
-                                        <th class="px-4 py-3">Waktu</th>
-                                        <th class="px-4 py-3">Durasi</th>
-                                        <th class="px-4 py-3">Sumber</th>
-                                        <th class="px-4 py-3">Status</th>
-                                        <th class="px-4 py-3">Oleh</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="valveLogsTableBody" class="divide-y divide-stone-100">
-                                    <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Memuat riwayat penyiraman...</td></tr>
-                                </tbody>
-                            </table>
+                    </div>
+
+                    <!-- 4. RINCIAN UNSUR HARA NPK (BISA DILIPAT / ACCORDION SEDERHANA) -->
+                    <div class="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="font-extrabold text-slate-900 text-sm">Kandungan Pupuk Utama (N - P - K)</h4>
+                                <p class="text-xs text-slate-500">Nutrisi pembentukan daun, bunga, dan buah kopi</p>
+                            </div>
+                            <span class="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">mg/kg</span>
                         </div>
-                    </section>
+                        <div class="grid grid-cols-3 gap-3 mt-4 text-center">
+                            <div class="rounded-xl bg-stone-50 p-3 border border-stone-200/60">
+                                <p class="text-[11px] font-semibold text-slate-500">Nitrogen (N)</p>
+                                <p class="text-xl font-black text-emerald-700 mt-1"><span id="val-nitrogen">{{ $latestReading ? round($latestReading->nitrogen ?? 0) : '0' }}</span></p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">Subur Daun</p>
+                            </div>
+                            <div class="rounded-xl bg-stone-50 p-3 border border-stone-200/60">
+                                <p class="text-[11px] font-semibold text-slate-500">Fosfor (P)</p>
+                                <p class="text-xl font-black text-teal-700 mt-1"><span id="val-phosphorus">{{ $latestReading ? round($latestReading->phosphorus ?? 0) : '22' }}</span></p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">Bunga & Akar</p>
+                            </div>
+                            <div class="rounded-xl bg-stone-50 p-3 border border-stone-200/60">
+                                <p class="text-[11px] font-semibold text-slate-500">Kalium (K)</p>
+                                <p class="text-xl font-black text-amber-700 mt-1"><span id="val-potassium">{{ $latestReading ? round($latestReading->potassium ?? 0) : '14' }}</span></p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">Bobot Biji</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. GRAFIK KELEMBAPAN TANAH (SEDERHANA 24 JAM) -->
+                    <div class="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                            <div>
+                                <h4 class="font-extrabold text-slate-900 text-sm">Riwayat Kelembapan Tanah (24 Jam Terakhir)</h4>
+                                <p class="text-xs text-slate-500">Melihat kapan tanah mulai kering setelah disiram</p>
+                            </div>
+                            <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                                24 Jam
+                            </span>
+                        </div>
+                        <div class="mt-4 h-56 w-full">
+                            <canvas id="moistureChart"></canvas>
+                        </div>
+                    </div>
                 </section>
 
-                <section id="tab-jadwal" class="tab-content hidden space-y-5">
-                    <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm md:p-6">
-                        <div class="flex flex-col gap-4 border-b border-stone-100 pb-5 md:flex-row md:items-center md:justify-between">
-                            <div>
-                                <h3 class="text-xl font-extrabold">Jadwal penyiraman otomatis</h3>
-                                <p class="mt-1 text-sm text-slate-500">Atur waktu dan lama penyiraman kebun. Waktu mengikuti WIB.</p>
-                            </div>
-                            @if ($device)
-                                <form action="{{ route('petani.schedules.store') }}" method="POST" class="grid w-full grid-cols-2 items-end gap-2 sm:flex sm:w-auto sm:flex-wrap">
-                                    @csrf
-                                    <div>
-                                        <label for="scheduleTime" class="mb-1 block text-xs font-bold text-slate-600">Jam</label>
-                                        <input id="scheduleTime" type="time" name="time" value="{{ old('time', '06:30') }}" required class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm sm:w-auto">
-                                    </div>
-                                    <div>
-                                        <label for="scheduleDuration" class="mb-1 block text-xs font-bold text-slate-600">Durasi (menit)</label>
-                                        <input id="scheduleDuration" type="number" name="duration_minutes" value="{{ old('duration_minutes', 15) }}" min="1" max="180" required class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm sm:w-32">
-                                    </div>
-                                    <button type="submit" class="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 font-bold text-white hover:bg-emerald-800 sm:col-span-1">
-                                        <i class="fa-solid fa-plus"></i><span>Tambah</span>
-                                    </button>
-                                </form>
-                            @endif
+                <!-- ========================================================= -->
+                <!-- TAB 2: JADWAL SIRAM (SEDERHANA & RAMAH HP PETANI)         -->
+                <!-- ========================================================= -->
+                <section id="tab-jadwal" class="tab-content hidden space-y-4">
+
+                    <!-- 1. KOTAK ATUR JAM SIRAM (SEDERHANA & CEPAT) -->
+                    <div class="rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 shadow-sm">
+                        <div class="border-b border-stone-100 pb-3 mb-4">
+                            <h3 class="text-base sm:text-lg font-black text-slate-900">Atur Jam Siram Otomatis</h3>
+                            <p class="text-xs text-slate-600 mt-0.5">Pompa air akan menyala sendiri sesuai jam yang Anda atur tanpa perlu repot ke kebun.</p>
                         </div>
 
-                        <div class="mt-5 space-y-3">
-                            @forelse ($schedules as $schedule)
-                                <article class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <div class="flex items-center gap-3">
-                                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl {{ $schedule->is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-stone-200 text-slate-500' }}">
-                                            <i class="fa-regular fa-clock text-lg"></i>
+                        <!-- Pilihan Cepat Jam Siram (Tombol Besar Mudah Ditekan di HP) -->
+                        <div class="mb-4">
+                            <p class="text-xs font-bold text-slate-700 mb-2">Pilihan Cepat Waktu Siram:</p>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" onclick="setSchedulePreset('06:30', '15')" class="p-3 rounded-xl bg-stone-50 hover:bg-emerald-50 active:bg-emerald-100 border border-stone-200 hover:border-emerald-300 text-left transition">
+                                    <p class="text-xs font-black text-slate-900">Siram Pagi (06:30)</p>
+                                    <p class="text-[11px] text-slate-600 mt-0.5">Durasi: 15 Menit</p>
+                                </button>
+                                <button type="button" onclick="setSchedulePreset('16:30', '15')" class="p-3 rounded-xl bg-stone-50 hover:bg-emerald-50 active:bg-emerald-100 border border-stone-200 hover:border-emerald-300 text-left transition">
+                                    <p class="text-xs font-black text-slate-900">Siram Sore (16:30)</p>
+                                    <p class="text-[11px] text-slate-600 mt-0.5">Durasi: 15 Menit</p>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Form Input Jam & Durasi -->
+                        <form action="{{ route('petani.schedules.store') }}" method="POST" class="space-y-3.5">
+                            @csrf
+                            <input type="hidden" name="device_code" value="{{ $deviceCode ?? 'SITANI-01' }}">
+
+                            <div class="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-3">
+                                <div class="w-full min-w-0">
+                                    <label class="block text-xs font-bold text-slate-800 mb-1">
+                                        Jam Siram (WIB):
+                                    </label>
+                                    <input type="time" id="inputScheduleTime" name="time" value="06:30" required
+                                        class="w-full min-w-0 block rounded-xl border border-stone-300 bg-white px-3.5 py-3 text-base font-bold text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none"
+                                        style="box-sizing: border-box !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; display: block !important;">
+                                    <p class="text-[11px] text-slate-500 mt-1">Contoh: 06:30 pagi atau 16:30 sore</p>
+                                </div>
+
+                                <div class="w-full min-w-0">
+                                    <label class="block text-xs font-bold text-slate-800 mb-1">
+                                        Berapa Lama Siram:
+                                    </label>
+                                    <select id="selectScheduleDuration" name="duration_minutes"
+                                        class="w-full min-w-0 block rounded-xl border border-stone-300 bg-white px-3.5 py-3.5 text-base font-bold text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 focus:outline-none"
+                                        style="box-sizing: border-box !important; width: 100% !important; max-width: 100% !important;">
+                                        <option value="15" selected>15 Menit (Cukup / Disarankan)</option>
+                                        <option value="20">20 Menit</option>
+                                        <option value="30">30 Menit</option>
+                                        <option value="45">45 Menit</option>
+                                        <option value="60">60 Menit (1 Jam)</option>
+                                    </select>
+                                    <p class="text-[11px] text-slate-500 mt-1">Pompa mati sendiri jika waktu habis</p>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-black text-sm shadow-sm transition active:scale-[0.99] text-center">
+                                Simpan Jam Siram Ini
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- 2. DAFTAR JAM SIRAM YANG SUDAH DIBUAT -->
+                    <div class="rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 shadow-sm">
+                        <div class="border-b border-stone-100 pb-3 mb-3 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-base font-black text-slate-900">Daftar Jam Siram Lahan</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Jadwal yang tersimpan saat ini.</p>
+                            </div>
+                            <span class="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                                {{ count($schedules) }} Jadwal
+                            </span>
+                        </div>
+
+                        <div class="space-y-3">
+                            @forelse ($schedules as $sched)
+                                @php
+                                    $timeStr = substr($sched->time ?? '06:30', 0, 5);
+                                @endphp
+                                <div class="p-3.5 rounded-xl border {{ $sched->is_active ? 'bg-stone-50 border-stone-200' : 'bg-stone-100/70 border-stone-200' }}">
+                                    <!-- Baris Atas: Jam Besar & Status -->
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="text-2xl font-black text-slate-900 leading-none">
+                                                {{ $timeStr }} <span class="text-xs font-bold text-slate-500">WIB</span>
+                                            </p>
+                                            <p class="text-xs text-slate-600 mt-1.5 font-medium">
+                                                Menyiram selama: <strong class="text-slate-900 font-bold">{{ $sched->duration_minutes ?? 15 }} Menit</strong>
+                                            </p>
                                         </div>
                                         <div>
-                                            <h4 class="text-lg font-extrabold">Pukul {{ $schedule->time }} WIB</h4>
-                                            <p class="text-sm text-slate-600">Pompa menyala {{ $schedule->duration_minutes }} menit</p>
+                                            @if ($sched->is_active)
+                                                <span class="inline-block px-3 py-1 rounded-lg text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                                    Aktif
+                                                </span>
+                                            @else
+                                                <span class="inline-block px-3 py-1 rounded-lg text-xs font-bold bg-stone-200 text-slate-600">
+                                                    Mati / Jeda
+                                                </span>
+                                            @endif
                                         </div>
                                     </div>
-                                    <div class="flex items-center gap-2">
-                                        <form action="{{ route('petani.schedules.toggle', $schedule->id) }}" method="POST">
+
+                                    <!-- Baris Bawah: Tombol Aksi HP (Jeda / Aktifkan & Hapus) -->
+                                    <div class="mt-3 pt-2.5 border-t border-stone-200/80 flex items-center gap-2">
+                                        <form action="{{ route('petani.schedules.toggle', $sched->id) }}" method="POST" class="flex-1">
                                             @csrf
-                                            <button type="submit" class="rounded-full px-4 py-2 text-sm font-bold {{ $schedule->is_active ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-stone-200 text-slate-700 hover:bg-stone-300' }}">
-                                                {{ $schedule->is_active ? 'Aktif' : 'Nonaktif' }}
+                                            <button type="submit" class="w-full py-2.5 px-3 rounded-lg text-xs font-bold transition text-center active:scale-98 {{ $sched->is_active ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-600 hover:bg-emerald-700 text-white' }}">
+                                                {{ $sched->is_active ? 'Hentikan Sementara' : 'Nyalakan Jadwal' }}
                                             </button>
                                         </form>
-                                        <form action="{{ route('petani.schedules.destroy', $schedule->id) }}" method="POST" onsubmit="return confirm('Hapus jadwal pukul {{ $schedule->time }} WIB?')">
+
+                                        <form action="{{ route('petani.schedules.destroy', $sched->id) }}" method="POST" onsubmit="return confirm('Hapus jam siram {{ $timeStr }} WIB?')" class="shrink-0">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" aria-label="Hapus jadwal pukul {{ $schedule->time }}" class="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700">
-                                                <i class="fa-solid fa-trash-can"></i>
+                                            <button type="submit" class="py-2.5 px-4 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition active:scale-98">
+                                                Hapus
                                             </button>
                                         </form>
                                     </div>
-                                </article>
+                                </div>
                             @empty
-                                <div class="rounded-2xl bg-stone-50 px-4 py-10 text-center">
-                                    <i class="fa-regular fa-calendar-plus text-3xl text-emerald-700"></i>
-                                    <p class="mt-3 font-bold">Belum ada jadwal penyiraman</p>
-                                    <p class="mt-1 text-sm text-slate-500">{{ $device ? 'Tambahkan jadwal pertama untuk kebun.' : 'Perangkat kebun belum tersedia.' }}</p>
+                                <div class="py-6 text-center text-slate-500 text-xs">
+                                    Belum ada jam siram yang dibuat. Silakan pilih atau atur jam siram di atas.
                                 </div>
                             @endforelse
                         </div>
                     </div>
+
                 </section>
 
+                <!-- ========================================================= -->
+                <!-- TAB 3: CUACA HARI INI                                     -->
+                <!-- ========================================================= -->
                 <section id="tab-cuaca" class="tab-content hidden space-y-5">
-                    <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm md:p-6">
-                        <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="rounded-3xl border border-stone-200 bg-white p-5 sm:p-6 shadow-sm">
+                        <div class="border-b border-stone-100 pb-4 flex items-center justify-between">
                             <div>
-                                <h3 class="text-xl font-extrabold">Cuaca di sekitar kebun</h3>
-                                <p class="mt-1 text-sm text-slate-500">Air Naningan, Tanggamus, Lampung</p>
+                                <h3 class="text-lg font-black text-slate-900">Perkiraan Cuaca Kebun</h3>
+                                <p class="text-xs text-slate-500">Air Naningan, Tanggamus (Membantu menentukan perlu siram atau tidak)</p>
                             </div>
-                            <span id="weatherStatusBadge" class="rounded-full bg-stone-100 px-3 py-2 text-xs font-bold text-slate-600">Memuat cuaca...</span>
+                            <span id="weatherStatusBadge" class="rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-bold">Cuaca Aktif</span>
                         </div>
-                        <div id="liveWeatherContainer" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            <div class="animate-pulse rounded-2xl bg-stone-100 p-5 text-sm text-slate-500">Memuat cuaca saat ini...</div>
+
+                        <!-- 3 Kartu Cuaca Hari Ini -->
+                        <div id="liveWeatherContainer" class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80">
+                                <p class="text-xs text-slate-500 font-semibold">Suhu Udara</p>
+                                <p class="text-2xl font-black text-slate-900 mt-1">26°C</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Air Naningan</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80">
+                                <p class="text-xs text-slate-500 font-semibold">Peluang Hujan</p>
+                                <p class="text-2xl font-black text-blue-700 mt-1">Rendah (15%)</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Kondisi Cerah</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80">
+                                <p class="text-xs text-slate-500 font-semibold">Kelembapan Udara</p>
+                                <p class="text-2xl font-black text-slate-900 mt-1">75%</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Kondisi Lembap</p>
+                            </div>
                         </div>
-                        <div class="mt-7 border-t border-stone-100 pt-5">
-                            <h4 class="text-lg font-extrabold">Prakiraan 5 hari</h4>
-                            <div id="dailyForecastContainer" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                                <div class="col-span-full rounded-2xl bg-stone-100 p-5 text-sm text-slate-500">Memuat prakiraan...</div>
+
+                        <!-- Prakiraan Hari Mendatang -->
+                        <div class="mt-6 border-t border-stone-100 pt-5">
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Prakiraan 5 Hari ke Depan:</h4>
+                            <div id="dailyForecastContainer" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                                <div class="col-span-full rounded-2xl bg-stone-50 p-4 text-center text-xs text-slate-400">Memuat prakiraan cuaca...</div>
                             </div>
                         </div>
                     </div>
                 </section>
+
             </div>
         </main>
     </div>
 
-    <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-stone-200 bg-white/95 px-2 pt-1 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur md:hidden" style="padding-bottom: max(0.35rem, env(safe-area-inset-bottom));" aria-label="Navigasi cepat">
-        <button id="mobile-nav-dashboard" data-tab="dashboard" onclick="switchTab('dashboard')" class="mobile-nav-btn flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold text-emerald-800" aria-label="Ringkasan kebun" aria-current="page">
+    <!-- BOTTOM BAR MOBILE PETANI (HANYA 3 TOMBOL BESAR & JELAS) -->
+    <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-stone-200 bg-white/95 px-3 pt-1.5 shadow-[0_-8px_24px_rgba(15,23,42,0.06)] backdrop-blur md:hidden" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+        <button onclick="switchTab('dashboard')" class="mobile-nav-btn flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-black text-emerald-800" data-tab="dashboard">
             <i class="fa-solid fa-house text-lg"></i>
-            <span>Beranda</span>
+            <span>Kebun Saya</span>
         </button>
-        <button id="mobile-nav-jadwal" data-tab="jadwal" onclick="switchTab('jadwal')" class="mobile-nav-btn flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold text-slate-500" aria-label="Jadwal penyiraman">
+        <button onclick="switchTab('jadwal')" class="mobile-nav-btn flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold text-slate-500" data-tab="jadwal">
             <i class="fa-regular fa-clock text-lg"></i>
-            <span>Jadwal</span>
+            <span>Jadwal Siram</span>
         </button>
-        <button id="mobile-nav-cuaca" data-tab="cuaca" onclick="switchTab('cuaca')" class="mobile-nav-btn flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold text-slate-500" aria-label="Cuaca kebun">
+        <button onclick="switchTab('cuaca')" class="mobile-nav-btn flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold text-slate-500" data-tab="cuaca">
             <i class="fa-solid fa-cloud-sun text-lg"></i>
             <span>Cuaca</span>
         </button>
     </nav>
 
+    <!-- JAVASCRIPT LOGIC REALTIME PETANI -->
     <script>
         const deviceCode = @json($deviceCode);
-        const soilThreshold = Number(@json($device?->soil_threshold ?? 45));
-        const soilTarget = Number(@json($device?->soil_target ?? 75));
-        const nutrientTargets = {
-            nitrogen: Number(@json($device?->nitrogen_target ?? 40)),
-            phosphorus: Number(@json($device?->phosphorus_target ?? 30)),
-            potassium: Number(@json($device?->potassium_target ?? 50))
-        };
-        const chartMetrics = {
-            moisture: { labels: ['Kelembapan'], keys: ['moisture'], colors: ['#059669'], unit: '%' },
-            temperature: { labels: ['Suhu'], keys: ['temperature'], colors: ['#ea580c'], unit: '°C' },
-            ec: { labels: ['EC'], keys: ['ec'], colors: ['#2563eb'], unit: 'µS/cm' },
-            ph: { labels: ['pH'], keys: ['ph'], colors: ['#7c3aed'], unit: 'pH' },
-            npk: { labels: ['Nitrogen', 'Fosfor', 'Kalium'], keys: ['nitrogen', 'phosphorus', 'potassium'], colors: ['#059669', '#0d9488', '#d97706'], unit: 'mg/kg' }
-        };
         let currentPumpStatus = {{ (int) ($device->pump_status ?? 0) }};
-        let chartRange = '1d';
-        let chartMetric = 'moisture';
-        let moistureChartInstance = null;
-        let dashboardRequestInProgress = false;
-        let valveLogsRequestInProgress = false;
+        let initialRemainingSec = {{ ($device->pump_turn_off_at && ($device->pump_status ?? 0) == 1) ? max(0, (int) now()->diffInSeconds($device->pump_turn_off_at, false)) : 0 }};
+        let chartInstance = null;
+        let isRequesting = false;
+        let pumpCountdownInterval = null;
+        let pumpRemainingSec = 0;
 
+        // Jam Real-time WIB
         function updateClock() {
-            const time = new Intl.DateTimeFormat('id-ID', {
-                timeZone: 'Asia/Jakarta',
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: false
-            }).format(new Date());
-            const clock = document.getElementById('realtimeClock');
-            if (clock) clock.textContent = `${time} WIB`;
+            const now = new Date();
+            const options = { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+            const timeString = new Intl.DateTimeFormat('id-ID', options).format(now);
+            const clockEl = document.getElementById('realtimeClock');
+            if (clockEl) clockEl.innerText = timeString + ' WIB';
         }
 
+        // Toggle Sidebar Mobile Drawer & Backdrop
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const backdrop = document.getElementById('sidebarBackdrop');
-            if (!sidebar || !backdrop) return;
-            sidebar.classList.toggle('-translate-x-full');
-            backdrop.classList.toggle('hidden');
+            if (sidebar) sidebar.classList.toggle('-translate-x-full');
+            if (backdrop) backdrop.classList.toggle('hidden');
         }
 
-        function switchTab(tabName, updateUrl = true) {
-            const target = document.getElementById(`tab-${tabName}`);
-            if (!target) return;
+        // FUNGSI GANTI TAB NAVIGASI PETANI (DASHBOARD, JADWAL, CUACA)
+        function switchTab(tabName) {
+            // Sembunyikan semua tab content
             document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
-            target.classList.remove('hidden');
 
-            document.querySelectorAll('.sidebar-btn').forEach(button => {
-                const isActive = button.id === `nav-${tabName}`;
-                button.className = `sidebar-btn flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left ${isActive ? 'bg-emerald-700 font-semibold text-white' : 'font-medium text-emerald-100 hover:bg-emerald-900'}`;
-                if (isActive) button.setAttribute('aria-current', 'page');
-                else button.removeAttribute('aria-current');
-            });
-            document.querySelectorAll('.mobile-nav-btn').forEach(button => {
-                const isActive = button.dataset.tab === tabName;
-                button.className = `mobile-nav-btn flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold ${isActive ? 'bg-emerald-50 text-emerald-800' : 'text-slate-500'}`;
-                if (isActive) button.setAttribute('aria-current', 'page');
-                else button.removeAttribute('aria-current');
-            });
-
-            if (updateUrl) {
-                const url = new URL(window.location.href);
-                url.searchParams.set('tab', tabName);
-                window.history.replaceState({}, '', url);
+            // Tampilkan tab yang dipilih
+            const targetTab = document.getElementById('tab-' + tabName);
+            if (targetTab) {
+                targetTab.classList.remove('hidden');
             }
 
-            if (window.innerWidth < 768 && !document.getElementById('sidebar').classList.contains('-translate-x-full')) {
+            // Update styling tombol navigasi sidebar desktop
+            document.querySelectorAll('.sidebar-btn').forEach(btn => {
+                const isActive = btn.id === 'nav-' + tabName;
+                if (isActive) {
+                    btn.className = 'sidebar-btn flex w-full items-center gap-3 rounded-2xl bg-emerald-700 px-4 py-3.5 text-left font-bold text-white shadow-sm transition';
+                } else {
+                    btn.className = 'sidebar-btn flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left font-semibold text-emerald-100 hover:bg-emerald-900 transition';
+                }
+            });
+
+            // Update styling tombol bottom nav mobile
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tabName;
+                if (isActive) {
+                    btn.className = 'mobile-nav-btn flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-black text-emerald-800';
+                } else {
+                    btn.className = 'mobile-nav-btn flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold text-slate-500';
+                }
+            });
+
+            // Tutup sidebar mobile jika sedang terbuka saat tab dipilih
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 768) {
                 toggleSidebar();
             }
-        }
 
-        function initChart() {
-            const canvas = document.getElementById('moistureChart');
-            if (!canvas) return;
-            moistureChartInstance = new Chart(canvas, {
-                type: 'line',
-                data: { labels: [], datasets: [] },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { intersect: false, mode: 'index' },
-                    scales: {
-                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
-                        x: { grid: { display: false } }
-                    },
-                    plugins: { legend: { display: true, position: 'bottom' } }
-                }
-            });
-        }
-
-        function updateChartControls() {
-            ['1d', '7d', '30d'].forEach(range => {
-                const button = document.getElementById(`btnFilter${range}`);
-                if (!button) return;
-                button.className = `rounded-lg px-3 py-2 text-xs font-bold ${chartRange === range ? 'bg-emerald-700 text-white' : 'text-slate-600'}`;
-            });
-        }
-
-        async function updateChartRealtime() {
-            if (!moistureChartInstance) return;
+            // Simpan tab aktif ke localStorage dan URL agar saat reload halaman tetap di tab ini
             try {
-                const params = new URLSearchParams({ device_code: deviceCode, range: chartRange });
-                const response = await fetch(`/api/sensor/history?${params}`, { cache: 'no-store' });
-                const result = await response.json();
-                if (!response.ok || result.status !== 'success') {
-                    throw new Error(result.message || 'Gagal memuat grafik sensor.');
-                }
+                localStorage.setItem('sitani_petani_active_tab', tabName);
+                const url = new URL(window.location.href);
+                url.searchParams.set('tab', tabName);
+                window.history.replaceState({}, '', url.toString());
+            } catch (e) {
+                console.warn('Gagal menyimpan state tab:', e);
+            }
 
-                const metric = chartMetrics[chartMetric];
-                const hasHistory = Array.isArray(result.labels) && result.labels.length > 0;
-                const emptyState = document.getElementById('chartEmptyState');
-                if (emptyState) {
-                    emptyState.classList.toggle('hidden', hasHistory);
-                    emptyState.classList.toggle('flex', !hasHistory);
-                }
-                moistureChartInstance.data.labels = hasHistory ? result.labels : [];
-                moistureChartInstance.data.datasets = metric.keys.map((key, index) => ({
-                    label: metric.labels[index],
-                    data: result.data[key] || [],
-                    borderColor: metric.colors[index],
-                    backgroundColor: `${metric.colors[index]}22`,
-                    borderWidth: 2,
-                    fill: chartMetric !== 'npk',
-                    tension: 0.3,
-                    pointRadius: 2
-                }));
-                moistureChartInstance.options.scales.y.title = { display: true, text: metric.unit };
-                moistureChartInstance.update('none');
-            } catch (error) {
-                console.error('Gagal memperbarui grafik sensor:', error);
+            // Re-render chart jika kembali ke tab dashboard
+            if (tabName === 'dashboard' && chartInstance) {
+                setTimeout(() => chartInstance.resize(), 100);
             }
         }
 
-        function setChartRange(range) {
-            chartRange = range;
-            updateChartControls();
-            updateChartRealtime();
+        function formatTimeRemaining(totalSeconds) {
+            const m = Math.floor(totalSeconds / 60);
+            const s = totalSeconds % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
 
-        function changeChartMetric(metric) {
-            if (!chartMetrics[metric]) return;
-            chartMetric = metric;
-            updateChartRealtime();
+        // Sinkronisasi countdown dari server — semua dashboard pakai waktu server yang sama
+        function syncPumpCountdown(serverRemainingSeconds) {
+            const rawSec = parseInt(serverRemainingSeconds, 10);
+            pumpRemainingSec = (!isNaN(rawSec) && rawSec > 0) ? rawSec : (pumpRemainingSec > 0 ? pumpRemainingSec : 900);
+            const box = document.getElementById('pumpCountdownBox');
+            const timerEl = document.getElementById('pumpCountdownTimer');
+            const btnText = document.getElementById('mainPumpButtonText');
+
+            if (currentPumpStatus === 1) {
+                if (box) box.classList.remove('hidden');
+                if (timerEl) timerEl.textContent = formatTimeRemaining(pumpRemainingSec);
+                if (btnText) btnText.textContent = `HENTIKAN PENYIRAMAN (${formatTimeRemaining(pumpRemainingSec)})`;
+
+                if (!pumpCountdownInterval) {
+                    pumpCountdownInterval = setInterval(() => {
+                        if (pumpRemainingSec > 0) {
+                            pumpRemainingSec--;
+                            if (timerEl) timerEl.textContent = formatTimeRemaining(pumpRemainingSec);
+                            if (btnText && currentPumpStatus === 1) {
+                                btnText.textContent = `HENTIKAN PENYIRAMAN (${formatTimeRemaining(pumpRemainingSec)})`;
+                            }
+                        }
+                        if (pumpRemainingSec <= 0) {
+                            clearInterval(pumpCountdownInterval);
+                            pumpCountdownInterval = null;
+                            updatePumpControls(0);
+                        }
+                    }, 1000);
+                }
+            } else {
+                if (pumpCountdownInterval) {
+                    clearInterval(pumpCountdownInterval);
+                    pumpCountdownInterval = null;
+                }
+                pumpRemainingSec = 0;
+                if (box) box.classList.add('hidden');
+            }
         }
 
-        function setMetricBadge(id, available, value, minimum, maximum = null) {
-            const badge = document.getElementById(id);
-            if (!badge) return;
-            if (!available) {
-                badge.textContent = 'Belum ada data';
-                badge.className = 'mt-2 text-xs font-semibold text-slate-500';
+        function stopPumpCountdown() {
+            if (pumpCountdownInterval) {
+                clearInterval(pumpCountdownInterval);
+                pumpCountdownInterval = null;
+            }
+            pumpRemainingSec = 0;
+            const box = document.getElementById('pumpCountdownBox');
+            if (box) box.classList.add('hidden');
+        }
+
+        let selectedDuration = 15;
+
+        function selectPresetDuration(minutes) {
+            if (currentPumpStatus === 1) {
+                // Jangan izinkan ubah durasi saat penyiraman sedang berlangsung!
                 return;
             }
-
-            const inRange = value >= minimum && (maximum === null || value <= maximum);
-            badge.textContent = inRange ? 'Kondisi cukup' : 'Perlu diperhatikan';
-            badge.className = `mt-2 text-xs font-semibold ${inRange ? 'text-emerald-700' : 'text-amber-700'}`;
+            selectedDuration = minutes;
+            updatePresetButtonsUI(minutes);
+            const btnText = document.getElementById('mainPumpButtonText');
+            if (btnText && currentPumpStatus === 0) {
+                btnText.textContent = `Nyalakan Pompa (${minutes} Menit)`;
+            }
         }
 
-        function updateSensorDashboard(data) {
-            const values = {
-                moisture: Number(data.moisture) || 0,
-                temperature: Number(data.temperature) || 0,
-                ec: Number(data.ec) || 0,
-                ph: Number(data.ph) || 0,
-                nitrogen: Number(data.nitrogen) || 0,
-                phosphorus: Number(data.phosphorus) || 0,
-                potassium: Number(data.potassium) || 0
-            };
-            const available = data.data_available ? (data.available_parameters || {}) : {};
-            document.getElementById('val-moisture').textContent = values.moisture.toFixed(1);
-            document.getElementById('val-temperature').textContent = values.temperature.toFixed(1);
-            document.getElementById('val-ph').textContent = values.ph.toFixed(1);
-            document.getElementById('val-ec').textContent = Math.round(values.ec);
-            document.getElementById('val-nitrogen').textContent = Math.round(values.nitrogen);
-            document.getElementById('val-phosphorus').textContent = Math.round(values.phosphorus);
-            document.getElementById('val-potassium').textContent = Math.round(values.potassium);
+        function updatePresetButtonsUI(activeMinutes) {
+            [15, 30, 60].forEach(m => {
+                const btn = document.getElementById(`btnPreset${m}`);
+                if (!btn) return;
+                const sub = btn.querySelector('.preset-label-sub');
 
-            const moistureBar = document.getElementById('bar-moisture');
-            if (moistureBar) moistureBar.style.width = `${available.moisture ? Math.min(100, Math.max(0, values.moisture)) : 0}%`;
-            setMetricBadge('badge-moisture', available.moisture, values.moisture, soilThreshold, soilTarget);
-            setMetricBadge('badge-temperature', available.temperature, values.temperature, 18, 35);
-            setMetricBadge('badge-ph', available.ph, values.ph, 5.5, 6.5);
-            setMetricBadge('badge-ec', available.ec, values.ec, 300, 1200);
-            setMetricBadge('badge-nitrogen', available.nitrogen, values.nitrogen, nutrientTargets.nitrogen);
-            setMetricBadge('badge-phosphorus', available.phosphorus, values.phosphorus, nutrientTargets.phosphorus);
-            setMetricBadge('badge-potassium', available.potassium, values.potassium, nutrientTargets.potassium);
+                if (currentPumpStatus === 1) {
+                    btn.className = 'preset-btn flex flex-col items-center justify-center rounded-2xl p-3 transition border border-stone-200 bg-stone-100 text-stone-400 opacity-60 cursor-not-allowed';
+                    if (sub) sub.className = 'preset-label-sub text-[11px] font-bold text-stone-400';
+                } else {
+                    if (m === activeMinutes) {
+                        btn.className = 'preset-btn flex flex-col items-center justify-center rounded-2xl p-3 transition active:scale-95 border-2 border-emerald-600 bg-emerald-700 text-white shadow-sm font-black';
+                        if (sub) sub.className = 'preset-label-sub text-[11px] font-bold text-emerald-100';
+                    } else {
+                        btn.className = 'preset-btn flex flex-col items-center justify-center rounded-2xl p-3 transition active:scale-95 border border-emerald-200/80 bg-emerald-50 text-emerald-900 hover:bg-emerald-100';
+                        if (sub) sub.className = 'preset-label-sub text-[11px] font-bold text-emerald-700';
+                    }
+                }
+            });
 
-            const insightTitle = document.getElementById('soilInsightTitle');
-            const recommendation = document.getElementById('soilInsightRecommendation');
-            if (!available.moisture) {
-                insightTitle.textContent = 'Menunggu data';
-                recommendation.textContent = 'Data sensor kelembapan belum tersedia.';
-            } else if (values.moisture < soilThreshold) {
-                insightTitle.textContent = 'Tanah mulai kering';
-                recommendation.textContent = 'Periksa kondisi lahan dan pertimbangkan penyiraman.';
-            } else if (values.moisture >= soilTarget) {
-                insightTitle.textContent = 'Tanah cukup basah';
-                recommendation.textContent = 'Pantau kondisi tanah sebelum menyiram kembali.';
-            } else {
-                insightTitle.textContent = 'Kelembapan cukup';
-                recommendation.textContent = 'Lanjutkan pemantauan secara berkala.';
+            const notice = document.getElementById('presetNotice');
+            if (notice) {
+                if (currentPumpStatus === 1) {
+                    notice.textContent = 'Penyiraman sedang berjalan';
+                    notice.className = 'text-[11px] font-bold text-amber-600';
+                } else {
+                    notice.textContent = `Durasi: ${activeMinutes} Menit terpilih`;
+                    notice.className = 'text-[11px] font-medium text-emerald-700';
+                }
             }
-
-            const lastSeen = document.getElementById('text-last-seen');
-            if (lastSeen) lastSeen.textContent = data.data_updated_diff || data.last_seen_diff || 'Belum ada data';
-            const deviceBadge = document.getElementById('badge-esp-status');
-            if (deviceBadge) {
-                deviceBadge.textContent = data.is_online ? '● Perangkat online' : '● Perangkat offline';
-                deviceBadge.className = `font-semibold ${data.is_online ? 'text-emerald-700' : 'text-rose-700'}`;
-            }
-            const info = document.getElementById('actionStatusInfo');
-            if (info) {
-                info.textContent = data.data_available
-                    ? (data.data_is_fresh ? 'Data sensor kebun diperbarui secara langsung.' : 'Data sensor terakhir sudah cukup lama; periksa koneksi perangkat.')
-                    : 'Belum ada pembacaan sensor dari perangkat kebun.';
-            }
-            if (data.pump_status !== undefined) updatePumpControls(data.pump_status);
         }
 
-        function updatePumpControls(status) {
+        // Update Tampilan Tombol Pompa & Countdown — sinkron antar semua dashboard
+        function updatePumpControls(status, serverRemainingSeconds = null) {
             currentPumpStatus = Number(status) === 1 ? 1 : 0;
-            const isOn = currentPumpStatus === 1;
             const badge = document.getElementById('pumpStatusBadge');
-            const button = document.getElementById('mainPumpButton');
-            const icon = document.getElementById('mainPumpIcon');
-            const buttonText = document.getElementById('mainPumpButtonText');
             const subtitle = document.getElementById('pumpStatusSubtitle');
-            const banner = document.getElementById('bannerPumpStatus');
-            const dot = document.getElementById('bannerPumpDot');
-            const card = document.getElementById('pumpControlCard');
+            const btn = document.getElementById('mainPumpButton');
+            const btnText = document.getElementById('mainPumpButtonText');
+            const icon = document.getElementById('mainPumpIcon');
+            const iconBox = document.getElementById('pumpIconBox');
 
-            if (badge) {
-                badge.textContent = isOn ? 'Menyala' : 'Mati';
-                badge.className = `rounded-full px-3 py-2 text-sm font-bold ${isOn ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+            if (currentPumpStatus === 1) {
+                if (badge) {
+                    badge.textContent = 'SEDANG MENYIRAM';
+                    badge.className = 'rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-800 animate-pulse';
+                }
+                if (subtitle) {
+                    subtitle.textContent = 'Pompa air sedang menyala dan mengalirkan air ke tanaman.';
+                }
+                if (btn) {
+                    btn.className = 'w-full flex items-center justify-center gap-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 py-4 text-white font-black text-base shadow-lg shadow-rose-600/25 transition active:scale-[0.98]';
+                }
+                if (btnText) {
+                    btnText.textContent = pumpRemainingSec > 0 ? `HENTIKAN PENYIRAMAN (${formatTimeRemaining(pumpRemainingSec)})` : 'HENTIKAN PENYIRAMAN';
+                }
+                if (icon) {
+                    icon.className = 'fa-solid fa-stop';
+                }
+                if (iconBox) {
+                    iconBox.className = 'flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500 text-white text-xl animate-bounce';
+                }
+                updatePresetButtonsUI(selectedDuration);
+                syncPumpCountdown(serverRemainingSeconds);
+            } else {
+                stopPumpCountdown();
+                if (badge) {
+                    badge.textContent = 'MATI';
+                    badge.className = 'rounded-full bg-stone-100 px-3 py-1.5 text-xs font-black text-slate-600';
+                }
+                if (subtitle) {
+                    subtitle.textContent = 'Pompa saat ini dalam kondisi mati.';
+                }
+                if (btn) {
+                    btn.className = 'w-full flex items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 py-4 text-white font-black text-base shadow-lg shadow-emerald-600/20 transition active:scale-[0.98]';
+                }
+                if (btnText) {
+                    btnText.textContent = `Nyalakan Pompa (${selectedDuration} Menit)`;
+                }
+                if (icon) {
+                    icon.className = 'fa-solid fa-play';
+                }
+                if (iconBox) {
+                    iconBox.className = 'flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-slate-600 text-xl';
+                }
+                updatePresetButtonsUI(selectedDuration);
             }
-            if (button) button.className = `mt-3 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 font-extrabold text-white ${isOn ? 'bg-rose-700 hover:bg-rose-800' : 'bg-emerald-700 hover:bg-emerald-800'}`;
-            if (icon) icon.className = `fa-solid ${isOn ? 'fa-stop' : 'fa-play'}`;
-            if (buttonText) buttonText.textContent = isOn ? 'Matikan pompa' : 'Nyalakan pompa';
-            if (subtitle) subtitle.textContent = isOn ? 'Pompa sedang menyiram. Matikan bila penyiraman perlu dihentikan.' : 'Pompa sedang mati. Pilih durasi atau nyalakan secara manual.';
-            if (banner) banner.textContent = isOn ? 'Menyala' : 'Mati';
-            if (dot) dot.className = `h-3 w-3 rounded-full ${isOn ? 'bg-emerald-300' : 'bg-rose-300'}`;
-            if (card) card.className = `rounded-2xl border-2 bg-white p-5 shadow-sm ${isOn ? 'border-emerald-200' : 'border-rose-200'}`;
         }
 
-        async function triggerPump(status, duration = null) {
-            const button = document.getElementById('mainPumpButton');
-            if (button) button.disabled = true;
-            const payload = { device_code: deviceCode, pump_status: status };
-            if (duration !== null) payload.duration = duration;
+        async function triggerPump(status, durationMinutes = null) {
+            const targetDuration = durationMinutes !== null ? durationMinutes : selectedDuration;
+            // OPTIMISTIC UI: langsung ubah tombol seketika tanpa menunggu response server
+            updatePumpControls(status, targetDuration * 60);
 
             try {
-                const response = await fetch('/api/device/pump-control', {
+                const res = await fetch('/api/device/pump-control', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
                     },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify({
+                        device_code: deviceCode,
+                        status: status ? 1 : 0,
+                        duration_minutes: targetDuration,
+                        trigger_type: 'Manual Petani',
+                        user_name: '{{ auth()->user()->name ?? "Petani" }}'
+                    })
                 });
-                const result = await response.json();
-                if (!response.ok || result.status !== 'success') {
-                    throw new Error(result.message || 'Perintah pompa belum berhasil dikirim.');
+                const json = await res.json();
+                if (json.status === 'success') {
+                    const remainingSec = json.remaining_seconds || (targetDuration * 60);
+                    updatePumpControls(status, remainingSec);
+                } else {
+                    alert(json.message || 'Gagal mengubah pompa.');
                 }
-                updatePumpControls(result.pump_status);
-                alert(result.message);
-                fetchValveLogsRealtime();
-            } catch (error) {
-                console.error('Gagal mengirim perintah pompa:', error);
-                alert(error.message || 'Tidak dapat menghubungi perangkat. Coba lagi.');
-            } finally {
-                if (button) button.disabled = false;
+            } catch (e) {
+                console.error('Trigger pump error:', e);
             }
         }
 
         function toggleMainPump() {
-            triggerPump(currentPumpStatus === 1 ? 0 : 1);
-        }
-
-        function startCustomDuration() {
-            const input = document.getElementById('customDuration');
-            const minutes = Number.parseInt(input.value, 10);
-            if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180) {
-                alert('Masukkan durasi antara 1 sampai 180 menit.');
-                return;
+            if (currentPumpStatus === 1) {
+                triggerPump(0, 0);
+            } else {
+                triggerPump(1, selectedDuration);
             }
-            triggerPump(1, minutes);
         }
 
-        async function checkPumpStatusRealtime() {
+        // Ambil Data Sensor Terbaru
+        async function fetchSensorRealtime() {
+            if (isRequesting) return;
+            isRequesting = true;
             try {
-                const response = await fetch(`/api/device/${encodeURIComponent(deviceCode)}/pump-status`, { cache: 'no-store' });
-                const data = await response.json();
-                if (!response.ok) throw new Error(data.message || 'Gagal memeriksa pompa.');
-                updatePumpControls(data.pump_status);
-            } catch (error) {
-                console.error('Gagal memuat status pompa:', error);
+                const res = await fetch(`/api/sensor/latest?device_code=${encodeURIComponent(deviceCode)}`, { cache: 'no-store' });
+                const json = await res.json();
+                
+                // Update Badge Status ESP32 Online / Offline Real-time
+                const isOnline = Boolean(json.is_online);
+                const badge = document.getElementById('badge-esp-status');
+                const badgeText = document.getElementById('badge-esp-text');
+                if (badge && badgeText) {
+                    const dot = badge.querySelector('span');
+                    if (isOnline) {
+                        badge.className = 'inline-flex items-center gap-1.5 font-bold text-emerald-700';
+                        if (dot) dot.className = 'h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse';
+                        badgeText.textContent = 'Sensor Terhubung';
+                    } else {
+                        badge.className = 'inline-flex items-center gap-1.5 font-bold text-rose-700';
+                        if (dot) dot.className = 'h-2.5 w-2.5 rounded-full bg-rose-500';
+                        badgeText.textContent = 'Sensor Terputus (Offline)';
+                    }
+                }
+
+                if (json.status === 'success') {
+                    const d = json.data ? json.data : json;
+                    const m = Number(d.moisture || 0);
+
+                    // Hero Banner Update
+                    document.getElementById('hero-moisture-val').textContent = m.toFixed(1);
+                    document.getElementById('val-moisture').textContent = m.toFixed(1);
+                    document.getElementById('val-temperature').textContent = Number(d.temperature || 0).toFixed(1);
+                    document.getElementById('val-ph').textContent = Number(d.ph || 0).toFixed(1);
+                    document.getElementById('val-ec').textContent = Math.round(d.ec || 0);
+                    document.getElementById('val-nitrogen').textContent = Math.round(d.nitrogen || 0);
+                    document.getElementById('val-phosphorus').textContent = Math.round(d.phosphorus || 0);
+                    document.getElementById('val-potassium').textContent = Math.round(d.potassium || 0);
+
+                    const hero = document.getElementById('heroStatusCard');
+                    const heroTitle = document.getElementById('soilSummaryTitle');
+                    const heroDesc = document.getElementById('soilSummaryDesc');
+                    const badgeM = document.getElementById('badge-moisture');
+
+                    if (m < 24) {
+                        hero.className = 'rounded-3xl bg-amber-600 p-6 text-white shadow-md transition-all';
+                        heroTitle.textContent = '⚠️ Tanah Kering - Perlu Disiram';
+                        heroDesc.textContent = 'Kadar air tanah rendah di bawah batas ideal (24%). Disarankan menyiram tanaman 15-30 menit.';
+                        badgeM.textContent = 'Kering';
+                        badgeM.className = 'mt-2 text-[11px] font-bold text-amber-600';
+                    } else if (m > 45) {
+                        hero.className = 'rounded-3xl bg-blue-600 p-6 text-white shadow-md transition-all';
+                        heroTitle.textContent = '💧 Tanah Sangat Basah';
+                        heroDesc.textContent = 'Kandungan air tanah sangat tinggi. Tidak perlu disiram agar perakaran tidak busuk.';
+                        badgeM.textContent = 'Basah';
+                        badgeM.className = 'mt-2 text-[11px] font-bold text-blue-600';
+                    } else {
+                        hero.className = 'rounded-3xl bg-emerald-600 p-6 text-white shadow-md transition-all';
+                        heroTitle.textContent = '✅ Tanah Cukup Air & Subur';
+                        heroDesc.textContent = 'Kadar air tanah optimal untuk pohon kopi Robusta. Tanaman tumbuh sehat.';
+                        badgeM.textContent = 'Cukup Air';
+                        badgeM.className = 'mt-2 text-[11px] font-bold text-emerald-600';
+                    }
+
+                    if (json.pump_status !== undefined) {
+                        const isPumpOn = (Number(json.pump_status) === 1);
+                        updatePumpControls(isPumpOn, json.remaining_seconds);
+                    }
+                }
+            } catch (e) {
+                console.error('Fetch error:', e);
+            } finally {
+                isRequesting = false;
             }
         }
 
-        function updateValveLogsTable(logs) {
-            const tableBody = document.getElementById('valveLogsTableBody');
-            if (!tableBody) return;
-            tableBody.replaceChildren();
-            if (!logs.length) {
-                const row = document.createElement('tr');
-                const cell = document.createElement('td');
-                cell.colSpan = 5;
-                cell.className = 'px-4 py-8 text-center text-slate-500';
-                cell.textContent = 'Belum ada riwayat penyiraman.';
-                row.appendChild(cell);
-                tableBody.appendChild(row);
-                return;
+        // Cek Status Pompa Realtime dari Server
+        async function checkPumpStatus() {
+            try {
+                const res = await fetch(`/api/device/${encodeURIComponent(deviceCode)}/pump-status`, { cache: 'no-store' });
+                const json = await res.json();
+                if (json.status === 'success') {
+                    const isOn = (json.pump_status === 1 || json.pump_status === '1');
+                    updatePumpControls(isOn, json.remaining_seconds);
+                }
+            } catch (e) {
+                console.error('Pump status check error:', e);
             }
+        }
 
-            logs.forEach(log => {
-                const row = document.createElement('tr');
-                const values = [
-                    { label: 'Waktu', value: log.time || '-' },
-                    { label: 'Durasi', value: log.duration || '-' },
-                    { label: 'Sumber', value: log.source || 'Otomatis' },
-                    { label: 'Status', value: log.status === 'ON' ? 'Pompa menyala' : 'Pompa mati' },
-                    { label: 'Oleh', value: log.triggered_by || '-' }
-                ];
-                values.forEach(({ label, value }, index) => {
-                    const cell = document.createElement('td');
-                    cell.className = 'px-4 py-3.5';
-                    cell.dataset.label = label;
-                    cell.textContent = value;
-                    if (index === 3) {
-                        cell.classList.add(log.status === 'ON' ? 'font-bold' : 'font-medium');
-                        cell.classList.add(log.status === 'ON' ? 'text-emerald-700' : 'text-slate-600');
+        // Grafik Sederhana 24 Jam
+        function initChart() {
+            const ctx = document.getElementById('moistureChart');
+            if (!ctx) return;
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Kelembapan Air (%)',
+                        data: [],
+                        borderColor: '#059669',
+                        backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 2.5,
+                        pointRadius: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                        y: {
+                            min: 0,
+                            max: 100,
+                            ticks: { callback: v => `${v}%`, font: { size: 10 } },
+                            grid: { color: '#f1f5f9' }
+                        }
                     }
-                    row.appendChild(cell);
-                });
-                tableBody.appendChild(row);
+                }
             });
         }
 
-        async function fetchValveLogsRealtime() {
-            if (valveLogsRequestInProgress) return;
-            valveLogsRequestInProgress = true;
+        async function updateChartRealtime() {
+            if (!chartInstance) return;
             try {
-                const response = await fetch(`/api/device/${encodeURIComponent(deviceCode)}/valve-logs`, { cache: 'no-store' });
-                const data = await response.json();
-                if (!response.ok || data.status !== 'success') {
-                    throw new Error(data.message || 'Gagal memuat riwayat penyiraman.');
+                const res = await fetch(`/api/sensor/history?device_code=${encodeURIComponent(deviceCode)}&range=1d`, { cache: 'no-store' });
+                const json = await res.json();
+                if (json.status === 'success' && json.data) {
+                    chartInstance.data.labels = json.data.map(r => r.time || r.recorded_at || '');
+                    chartInstance.data.datasets[0].data = json.data.map(r => r.moisture || 0);
+                    chartInstance.update();
                 }
-                updateValveLogsTable(Array.isArray(data.logs) ? data.logs : []);
-                document.getElementById('valveLogsLastUpdated').textContent = `Diperbarui ${new Intl.DateTimeFormat('id-ID', {
-                    timeZone: 'Asia/Jakarta',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: false
-                }).format(new Date())} WIB`;
-            } catch (error) {
-                console.error('Gagal memuat riwayat penyiraman:', error);
-                document.getElementById('valveLogsLastUpdated').textContent = 'Riwayat tidak dapat dimuat';
-            } finally {
-                valveLogsRequestInProgress = false;
+            } catch (e) {
+                console.error('Chart error:', e);
             }
         }
 
-        async function fetchDashboardData() {
-            if (dashboardRequestInProgress) return;
-            dashboardRequestInProgress = true;
+        // Cuaca OpenMeteo Air Naningan
+        async function fetchWeather() {
+            const url = 'https://api.open-meteo.com/v1/forecast?latitude=-5.35&longitude=104.65&current=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FJakarta';
             try {
-                const response = await fetch(`/api/sensor/latest?device_code=${encodeURIComponent(deviceCode)}`, { cache: 'no-store' });
-                const data = await response.json();
-                if (!response.ok || data.status !== 'success' || data.device_code !== deviceCode) {
-                    throw new Error(data.message || 'Gagal memuat data perangkat.');
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.daily) {
+                    const days = data.daily.time.slice(0, 5);
+                    document.getElementById('dailyForecastContainer').innerHTML = days.map((day, i) => `
+                        <div class="rounded-2xl border border-stone-200 bg-stone-50 p-3 text-center">
+                            <p class="text-[11px] font-bold text-slate-700">${i === 0 ? 'Hari ini' : new Date(day).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric' })}</p>
+                            <p class="text-base font-black text-emerald-800 mt-1">${data.daily.temperature_2m_max[i]}°C</p>
+                            <p class="text-[10px] text-blue-700 font-bold mt-1 bg-blue-50 py-0.5 rounded-lg">Hujan ${data.daily.precipitation_probability_max[i]}%</p>
+                        </div>
+                    `).join('');
                 }
-                updateSensorDashboard(data);
-            } catch (error) {
-                console.error('Gagal mengambil data sensor:', error);
-                const status = document.getElementById('badge-esp-status');
-                if (status) {
-                    status.textContent = 'Status perangkat tidak tersedia';
-                    status.className = 'font-semibold text-rose-700';
-                }
-            } finally {
-                dashboardRequestInProgress = false;
+            } catch (e) {
+                console.error('Weather error:', e);
             }
         }
 
-        function makeWeatherCard(title, value, detail, icon, colorClass) {
-            const card = document.createElement('article');
-            card.className = 'flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-50 p-4';
-            const text = document.createElement('div');
-            const label = document.createElement('p');
-            label.className = 'text-sm font-semibold text-slate-500';
-            label.textContent = title;
-            const main = document.createElement('p');
-            main.className = 'mt-1 text-2xl font-extrabold text-slate-900';
-            main.textContent = value;
-            const caption = document.createElement('p');
-            caption.className = 'mt-1 text-xs text-slate-500';
-            caption.textContent = detail;
-            text.append(label, main, caption);
-            const iconBox = document.createElement('div');
-            iconBox.className = `flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${colorClass}`;
-            const iconElement = document.createElement('i');
-            iconElement.className = `fa-solid ${icon} text-lg`;
-            iconBox.appendChild(iconElement);
-            card.append(text, iconBox);
-            return card;
-        }
-
-        async function fetchLiveWeather() {
-            const latitude = -5.35;
-            const longitude = 104.65;
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FJakarta`;
-            const status = document.getElementById('weatherStatusBadge');
-            try {
-                const response = await fetch(url, { cache: 'no-store' });
-                const data = await response.json();
-                if (!response.ok || !data.current || !data.daily) {
-                    throw new Error('Data cuaca belum tersedia.');
-                }
-
-                const liveContainer = document.getElementById('liveWeatherContainer');
-                liveContainer.replaceChildren(
-                    makeWeatherCard('Suhu udara', `${data.current.temperature_2m}°C`, 'Air Naningan', 'fa-temperature-half', 'bg-orange-100 text-orange-700'),
-                    makeWeatherCard('Kelembapan udara', `${data.current.relative_humidity_2m}%`, 'Kondisi sekitar kebun', 'fa-droplet', 'bg-blue-100 text-blue-700'),
-                    makeWeatherCard('Zona waktu', 'WIB', 'Waktu setempat', 'fa-clock', 'bg-emerald-100 text-emerald-700')
-                );
-
-                const forecast = document.getElementById('dailyForecastContainer');
-                forecast.replaceChildren();
-                for (let index = 0; index < Math.min(5, data.daily.time.length); index++) {
-                    const card = document.createElement('article');
-                    card.className = 'rounded-2xl border border-stone-200 bg-stone-50 p-4 text-center';
-                    const date = document.createElement('p');
-                    date.className = 'text-sm font-bold text-slate-700';
-                    date.textContent = index === 0
-                        ? 'Hari ini'
-                        : new Date(`${data.daily.time[index]}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
-                    const temperature = document.createElement('p');
-                    temperature.className = 'mt-3 text-xl font-extrabold text-emerald-800';
-                    temperature.textContent = `${data.daily.temperature_2m_max[index]}°`;
-                    const minTemperature = document.createElement('p');
-                    minTemperature.className = 'mt-1 text-sm text-slate-500';
-                    minTemperature.textContent = `Terendah ${data.daily.temperature_2m_min[index]}°`;
-                    const rain = document.createElement('p');
-                    rain.className = 'mt-3 rounded-lg bg-blue-50 px-2 py-1 text-xs font-bold text-blue-800';
-                    rain.textContent = `Peluang hujan ${data.daily.precipitation_probability_max[index]}%`;
-                    card.append(date, temperature, minTemperature, rain);
-                    forecast.appendChild(card);
-                }
-                status.textContent = 'Cuaca diperbarui';
-                status.className = 'rounded-full bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700';
-            } catch (error) {
-                console.error('Gagal memuat cuaca:', error);
-                status.textContent = 'Cuaca tidak tersedia';
-                status.className = 'rounded-full bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800';
-                document.getElementById('liveWeatherContainer').textContent = 'Data cuaca belum bisa dimuat. Periksa koneksi internet.';
-                document.getElementById('dailyForecastContainer').textContent = 'Prakiraan belum tersedia.';
-            }
+        function setSchedulePreset(time, duration) {
+            const timeInput = document.getElementById('inputScheduleTime');
+            const durationInput = document.getElementById('selectScheduleDuration');
+            if (timeInput) timeInput.value = time;
+            if (durationInput) durationInput.value = duration;
         }
 
         document.addEventListener('DOMContentLoaded', () => {
             updateClock();
             setInterval(updateClock, 1000);
             initChart();
-            updateChartControls();
-            updatePumpControls(currentPumpStatus);
-            fetchDashboardData();
+            updatePumpControls(currentPumpStatus, initialRemainingSec);
+            fetchSensorRealtime();
             updateChartRealtime();
-            fetchValveLogsRealtime();
-            checkPumpStatusRealtime();
-            fetchLiveWeather();
+            checkPumpStatus();
+            fetchWeather();
 
-            const activeTab = new URLSearchParams(window.location.search).get('tab');
-            if (activeTab && document.getElementById(`tab-${activeTab}`)) {
-                switchTab(activeTab, false);
+            // Cek parameter tab di URL atau localStorage (agar saat refresh/reload tetap di tab yang sama)
+            const urlParams = new URLSearchParams(window.location.search);
+            const activeTab = urlParams.get('tab') || localStorage.getItem('sitani_petani_active_tab') || 'dashboard';
+            if (activeTab) {
+                switchTab(activeTab);
             }
 
-            setInterval(fetchDashboardData, 5000);
-            setInterval(updateChartRealtime, 15000);
-            setInterval(fetchValveLogsRealtime, 10000);
-            setInterval(checkPumpStatusRealtime, 5000);
+            // Polling berkala
+            setInterval(fetchSensorRealtime, 4000);
+            setInterval(checkPumpStatus, 2000);
+            setInterval(updateChartRealtime, 20000);
         });
     </script>
 </body>

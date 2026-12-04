@@ -51,9 +51,10 @@ class AdminController extends Controller
             $devices = Device::all();
         }
 
-        // Perangkat yang sedang dipilih di panel pengaturan
-        $selectedCode = $request->query('device_code', $devices->first()->device_code);
-        $selectedDevice = $devices->where('device_code', $selectedCode)->first() ?? $devices->first();
+        // Perangkat yang sedang dipilih di panel pengaturan (default ke yang paling baru aktif)
+        $defaultDevice = $devices->sortByDesc('last_seen')->first() ?? $devices->first();
+        $selectedCode = $request->query('device_code', $defaultDevice->device_code);
+        $selectedDevice = $devices->where('device_code', $selectedCode)->first() ?? $defaultDevice;
 
         // Daftar firmware dan firmware aktif
         $firmwares = Firmware::orderBy('created_at', 'desc')->get();
@@ -125,6 +126,7 @@ class AdminController extends Controller
         $validated['auto_irrigation'] = $request->has('auto_irrigation');
 
         $device->update($validated);
+        self::publishSchedulesToDevice($device);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -144,7 +146,8 @@ class AdminController extends Controller
         $device = Device::findOrFail($id);
 
         $request->validate([
-            'command' => 'required|in:reboot,ota,reset_defaults,sync'
+            'command' => 'required|in:reboot,ota,reset_defaults,sync',
+            'firmware_id' => 'nullable|integer|exists:firmwares,id',
         ]);
 
         $command = $request->command;
@@ -179,11 +182,33 @@ class AdminController extends Controller
             $device->update(['pending_command' => 'reboot']);
             $message = "Perintah REBOOT telah dikirim ke perangkat [{$device->device_code}]. Perangkat akan merestart.";
         } elseif ($command === 'ota') {
-            $device->update(['pending_command' => 'ota']);
-            $message = "Sinyal OTA UPDATE telah dikirim ke perangkat [{$device->device_code}]. Perangkat akan mengunduh firmware terbaru.";
+            if ($request->filled('firmware_id')) {
+                $activeFw = Firmware::findOrFail($request->input('firmware_id'));
+                Firmware::where('is_active', true)->update(['is_active' => false]);
+                $activeFw->update(['is_active' => true]);
+            } else {
+                $activeFw = Firmware::where('is_active', true)->latest()->first() ?? Firmware::latest()->first();
+            }
+
+            if ($activeFw && \Illuminate\Support\Facades\Storage::disk('public')->exists($activeFw->file_path)) {
+                $device->update(['pending_command' => 'ota']);
+                $published = self::publishOtaCommand($device, $activeFw);
+
+                if ($device->isOnline() && $published) {
+                    $device->update(['pending_command' => null]);
+                    $message = "Perintah OTA UPDATE versi {$activeFw->version} berhasil dikirim langsung ke ESP32 via MQTT!";
+                } elseif (!$device->isOnline()) {
+                    $message = "Target firmware versi {$activeFw->version} disimpan sebagai antrean OTA. Karena alat sedang offline, pembaruan akan dikirim otomatis saat ESP32 kembali terhubung.";
+                } else {
+                    $message = "Antrean OTA versi {$activeFw->version} tersimpan, namun broker MQTT belum merespons.";
+                }
+            } else {
+                $message = "File biner firmware tidak ditemukan di server untuk dipasang ke ESP32.";
+            }
         } elseif ($command === 'sync') {
             $device->update(['pending_command' => 'sync', 'last_seen' => now()]);
-            $message = "Perintah FORCE SYNC telah dikirim ke perangkat [{$device->device_code}].";
+            self::publishSchedulesToDevice($device);
+            $message = "Perintah FORCE SYNC & sinkronisasi jadwal telah dikirim ke perangkat [{$device->device_code}].";
         }
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -276,6 +301,8 @@ class AdminController extends Controller
             'is_active' => true,
         ]);
 
+        self::publishSchedulesToDevice($device);
+
         return redirect()->to($this->scheduleDashboardUrl())
             ->with('success', "Jadwal penyiraman pukul {$request->time} WIB berhasil ditambahkan!");
     }
@@ -287,6 +314,10 @@ class AdminController extends Controller
         $schedule->is_active = !$schedule->is_active;
         $schedule->save();
 
+        if ($schedule->device) {
+            self::publishSchedulesToDevice($schedule->device);
+        }
+
         return redirect()->to($this->scheduleDashboardUrl())
             ->with('success', "Status jadwal pukul {$schedule->time} WIB diperbarui.");
     }
@@ -295,11 +326,87 @@ class AdminController extends Controller
     public function deleteSchedule(int $id): RedirectResponse
     {
         $schedule = $this->findScheduleForCurrentDashboard($id);
+        $device = $schedule->device;
         $time = $schedule->time;
         $schedule->delete();
 
+        if ($device) {
+            self::publishSchedulesToDevice($device);
+        }
+
         return redirect()->to($this->scheduleDashboardUrl())
             ->with('success', "Jadwal pukul {$time} WIB berhasil dihapus.");
+    }
+
+    /** Publish instruksi OTA firmware via MQTT ke ESP32. */
+    public static function publishOtaCommand(Device $device, Firmware $firmware): bool
+    {
+        if (!\Illuminate\Support\Facades\Storage::disk('public')->exists($firmware->file_path)) {
+            return false;
+        }
+
+        $fullPath = storage_path('app/public/' . $firmware->file_path);
+        $sha256 = hash_file('sha256', $fullPath);
+        $downloadUrl = asset('storage/' . $firmware->file_path);
+
+        try {
+            $mqttHost = env('MQTT_HOST', '127.0.0.1');
+            $mqttPort = (int)env('MQTT_PORT', 1883);
+            $mqtt = new \PhpMqtt\Client\MqttClient($mqttHost, $mqttPort, 'sitani_ota_' . uniqid());
+            $settings = (new \PhpMqtt\Client\ConnectionSettings)->setKeepAliveInterval(10);
+            $mqtt->connect($settings, true);
+
+            $otaPayload = json_encode([
+                'device_id'    => $device->device_code,
+                'command'      => 'OTA_UPDATE',
+                'version'      => $firmware->version,
+                'url'          => $downloadUrl,
+                'firmware_url' => $downloadUrl,
+                'sha256'       => $sha256,
+                'timestamp'    => now()->toISOString(),
+            ]);
+
+            $mqtt->publish('sitani/kebun1/ota/command', $otaPayload, 0);
+            $mqtt->disconnect();
+            return true;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Gagal publish MQTT OTA: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /** Sinkronkan jadwal & ambang batas kelembapan ke ESP32 agar tetap berjalan saat offline via RTC. */
+    public static function publishSchedulesToDevice(Device $device): void
+    {
+        try {
+            $schedules = Schedule::where('device_id', $device->id)
+                ->orderBy('time', 'asc')
+                ->get()
+                ->map(fn ($s) => [
+                    'time' => substr($s->time, 0, 5),
+                    'duration' => (int) ($s->duration_minutes ?? 15),
+                    'active' => (bool) $s->is_active,
+                ])
+                ->values();
+
+            $payload = json_encode([
+                'device_id' => $device->device_code,
+                'soil_threshold' => (float) ($device->soil_threshold ?? 45),
+                'auto_irrigation' => (bool) ($device->auto_irrigation ?? true),
+                'unix_time' => now('Asia/Jakarta')->timestamp,
+                'schedules' => $schedules,
+            ]);
+
+            $mqttHost = env('MQTT_HOST', '127.0.0.1');
+            $mqttPort = (int)env('MQTT_PORT', 1883);
+            $mqtt = new \PhpMqtt\Client\MqttClient($mqttHost, $mqttPort, 'sitani_sched_' . uniqid());
+            $settings = (new \PhpMqtt\Client\ConnectionSettings)->setKeepAliveInterval(10);
+            $mqtt->connect($settings, true);
+            $mqtt->publish('sitani/kebun1/schedule', $payload, 0);
+            $mqtt->disconnect();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Gagal sync jadwal ke MQTT: " . $e->getMessage());
+        }
     }
 
     private function findScheduleForCurrentDashboard(int $id): Schedule

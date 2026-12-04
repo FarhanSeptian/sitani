@@ -52,14 +52,17 @@ class SensorController extends Controller
     // Mengambil data sensor terbaru 7-in-1 untuk kartu dashboard secara Real-time
     public function getLatest(Request $request)
     {
-        $deviceCode = $request->query('device_code', 'SITANI-01');
-        $device = Device::where('device_code', $deviceCode)->first();
+        $requestedCode = $request->query('device_code');
+        $device = $requestedCode ? Device::where('device_code', $requestedCode)->first() : null;
+        
+        if (!$device) {
+            $device = Device::orderByDesc('last_seen')->first() ?? Device::first();
+        }
 
         if (!$device) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Device not found',
-                'device_code' => $deviceCode,
             ], 404);
         }
 
@@ -82,6 +85,20 @@ class SensorController extends Controller
                 $rssi < -60 => 'Bagus',
                 default => 'Sangat Baik',
             };
+        }
+
+        $isOn = (int)($device->pump_status ?? 0) === 1;
+        $remainingSeconds = 0;
+        if ($isOn && $device->pump_turn_off_at) {
+            if ($now->greaterThanOrEqualTo($device->pump_turn_off_at)) {
+                $device->pump_status = 0;
+                $device->pump_duration = null;
+                $device->pump_turn_off_at = null;
+                $device->save();
+                $isOn = false;
+            } else {
+                $remainingSeconds = max(0, $now->diffInSeconds($device->pump_turn_off_at, false));
+            }
         }
 
         return response()->json([
@@ -127,9 +144,10 @@ class SensorController extends Controller
             'phosphorus' => $latest?->phosphorus !== null ? round($latest->phosphorus, 0) : 0,
             'potassium' => $latest?->potassium !== null ? round($latest->potassium, 0) : 0,
             // Status Pompa & Jadwal
-            'pump_status' => (int)($device->pump_status ?? 0),
+            'pump_status' => $isOn ? 1 : 0,
             'pump_duration' => $device->pump_duration ?? null,
             'pump_turn_off_at' => $device->pump_turn_off_at ? $device->pump_turn_off_at->format('H:i') : null,
+            'remaining_seconds' => $remainingSeconds,
             'auto_irrigation' => (bool)($device->auto_irrigation ?? true),
         ], 200);
     }
@@ -222,41 +240,75 @@ class SensorController extends Controller
     public function getPumpStatus($code)
     {
         $device = Device::where('device_code', $code)->first();
+        if (!$device) {
+            $device = Device::orderByDesc('last_seen')->first();
+        }
 
         if (!$device) {
             return response()->json(['message' => 'Device not found'], 404);
         }
 
+        $now = now();
+        $isOn = (int)($device->pump_status ?? 0) === 1;
+        $remainingSeconds = 0;
+
+        // Auto-turn off jika waktu pump_turn_off_at sudah lewat
+        if ($isOn && $device->pump_turn_off_at) {
+            if ($now->greaterThanOrEqualTo($device->pump_turn_off_at)) {
+                $device->pump_status = 0;
+                $device->pump_duration = null;
+                $device->pump_turn_off_at = null;
+                $device->save();
+                $isOn = false;
+            } else {
+                $remainingSeconds = max(0, $now->diffInSeconds($device->pump_turn_off_at, false));
+            }
+        }
+
         return response()->json([
+            'status' => 'success',
             'device_code' => $device->device_code,
-            'pump_status' => (int)($device->pump_status ?? 0)
+            'pump_status' => $isOn ? 1 : 0,
+            'remaining_seconds' => $remainingSeconds,
+            'turn_off_at' => $device->pump_turn_off_at ? $device->pump_turn_off_at->toIso8601String() : null
         ]);
     }
 
     // Dipanggil dari Web Dashboard saat tombol pompa diklik (ON / OFF)
     public function updatePumpStatus(Request $request)
     {
-        $request->validate([
-            'device_code' => 'required|exists:devices,device_code',
-            'pump_status' => 'required|in:0,1',
-            'duration' => 'nullable|integer|min:1' // durasi dalam menit
-        ]);
+        // Normalisasi nama field input
+        $requestedStatus = $request->input('pump_status', $request->input('status'));
+        $duration = $request->input('duration', $request->input('duration_minutes', 15));
+        $deviceCode = $request->input('device_code');
 
-        $device = Device::where('device_code', $request->device_code)->first();
-        $device->pump_status = (int)$request->pump_status;
-        $duration = $request->duration ? (int)$request->duration : 15;
+        if ($requestedStatus === null) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Status pompa wajib dikirim (0 atau 1).'
+            ], 422);
+        }
 
-        if ($request->pump_status == 1) {
-            $device->pump_duration = $duration;
-            $device->pump_turn_off_at = now()->addMinutes($duration);
+        $device = Device::where('device_code', $deviceCode)->first();
+        if (!$device) {
+            $device = Device::orderByDesc('last_seen')->first();
+        }
+
+        $statusInt = (int)$requestedStatus;
+        $device->pump_status = $statusInt;
+        $durationInt = (int)$duration;
+
+        if ($statusInt == 1) {
+            $device->pump_duration = $durationInt;
+            $device->pump_turn_off_at = now()->addMinutes($durationInt);
 
             ValveLog::create([
                 'device_id' => $device->id,
                 'device_code' => $device->device_code,
                 'status' => 'ON',
-                'duration' => $duration . ' menit',
-                'source' => 'Manual Web Admin',
-                'triggered_by' => auth()->check() ? auth()->user()->name : 'Admin Irigasi',
+                'duration' => $durationInt . ' menit',
+                'source' => 'Manual Web',
+                'triggered_by' => auth()->check() ? auth()->user()->name : ($request->input('user_name', 'Petani')),
                 'started_at' => now(),
             ]);
         } else {
@@ -268,8 +320,8 @@ class SensorController extends Controller
                 'device_code' => $device->device_code,
                 'status' => 'OFF',
                 'duration' => 'Dimatikan Manual',
-                'source' => 'Manual Web Admin',
-                'triggered_by' => auth()->check() ? auth()->user()->name : 'Admin Irigasi',
+                'source' => 'Manual Web',
+                'triggered_by' => auth()->check() ? auth()->user()->name : ($request->input('user_name', 'Petani')),
                 'started_at' => now(),
                 'stopped_at' => now(),
             ]);
@@ -277,12 +329,36 @@ class SensorController extends Controller
 
         $device->save();
 
+        // Publish perintah MQTT ke ESP32 agar relay pompa merespon secara instan
+        try {
+            $mqttHost = env('MQTT_HOST', '127.0.0.1');
+            $mqttPort = (int)env('MQTT_PORT', 1883);
+            $mqtt = new \PhpMqtt\Client\MqttClient($mqttHost, $mqttPort, 'sitani_web_pump_' . uniqid());
+            $settings = (new \PhpMqtt\Client\ConnectionSettings)->setKeepAliveInterval(10);
+            $mqtt->connect($settings, true);
+
+            $payload = json_encode([
+                'device_id' => $device->device_code,
+                'command'   => $statusInt == 1 ? 'ON' : 'OFF',
+                'duration'  => $statusInt == 1 ? ($durationInt * 60) : 0,
+                'user'      => auth()->check() ? auth()->user()->name : 'Petani',
+                'timestamp' => now()->toISOString()
+            ]);
+
+            $mqtt->publish('sitani/kebun1/pump/command', $payload, 0);
+            $mqtt->disconnect();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning("Gagal publish MQTT pompa: " . $e->getMessage());
+        }
+
         return response()->json([
             'status' => 'success',
-            'message' => $request->pump_status == 1
-                ? "Pompa Booster berhasil dinyalakan selama {$duration} menit!"
-                : "Pompa Booster berhasil dimatikan.",
-            'pump_status' => (int)$device->pump_status
+            'message' => $statusInt == 1
+                ? "Pompa berhasil dinyalakan selama {$durationInt} menit!"
+                : "Pompa berhasil dimatikan.",
+            'pump_status' => (int)$device->pump_status,
+            'remaining_seconds' => $statusInt == 1 ? ($durationInt * 60) : 0,
+            'turn_off_at' => $device->pump_turn_off_at ? $device->pump_turn_off_at->toIso8601String() : null
         ]);
     }
 
@@ -456,19 +532,24 @@ class SensorController extends Controller
             'password' => ['required'],
         ]);
 
-        if (auth()->attempt($credentials)) {
+        $remember = $request->boolean('remember');
+
+        if (auth()->attempt($credentials, $remember)) {
             $request->session()->regenerate();
 
             $user = auth()->user();
             if ($user->role === 'admin') {
                 return redirect()->intended('/admin/dashboard');
             }
+            if ($user->role === 'mitra') {
+                return redirect()->intended('/mitra/dashboard');
+            }
 
             return redirect()->intended('/dashboard');
         }
 
         return back()->withErrors([
-            'email' => 'Email atau kata sandi salah.',
+            'email' => 'Email atau kata sandi tidak cocok. Silakan coba lagi.',
         ])->onlyInput('email');
     }
 }
